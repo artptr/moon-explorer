@@ -31,6 +31,27 @@ class TaskGraphParserTest {
         assertNull(TaskGraphParser.parse("[]"))
     }
 
+    /** moon versions before 2.2 write the tasks in `graph.nodes`, not in `data`. */
+    @Test
+    fun readsTasksInGraphNodes() {
+        val json = """
+            {"graph": {
+              "nodes": [
+                {"target": "a:b", "deps": []},
+                {"target": "c:d", "deps": [{"args": [], "env": {}, "target": "a:b"}], "options": {"mergeArgs": "prepend", "mergeDeps": "append"}}
+              ],
+              "node_holes": [], "edge_property": "directed", "edges": [[1, 0, "required"]]
+            }}
+        """.trimIndent()
+        assertEquals(TaskGraph(mapOf("a:b" to setOf("c:d")), mapOf("c:d" to mapOf("args" to "prepend"))), TaskGraphParser.parse(json))
+    }
+
+    /** moon 2.2 and later write numbers in `graph.nodes`. Then the function reads only `data`. */
+    @Test
+    fun ignoresNumbersInGraphNodes() {
+        assertEquals(TaskGraph(), TaskGraphParser.parse("""{"graph": {"nodes": [0, 1], "edges": [[0, 1, "required"]]}}"""))
+    }
+
     @Test(expected = MoonOutputException::class)
     fun outputThatIsNotJsonThrows() {
         TaskGraphParser.parse("not JSON")

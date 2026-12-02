@@ -115,6 +115,10 @@ tasks.test {
     val mainSources = layout.projectDirectory.dir("src/main/kotlin")
     systemProperty("moonExplorer.mainSources", mainSources.asFile.absolutePath)
     inputs.dir(mainSources).withPropertyName("moonExplorerMainSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    // MinimumMoonVersionTest compares the minimum moon version in README.md with the recorded output. Thus README.md is an input.
+    val readme = layout.projectDirectory.file("README.md")
+    systemProperty("moonExplorer.readme", readme.asFile.absolutePath)
+    inputs.file(readme).withPropertyName("moonExplorerReadme").withPathSensitivity(PathSensitivity.RELATIVE)
     // The test data is an input of the task. Thus Gradle runs the tests again when the test data changes.
     inputs.files(testDataFiles).withPropertyName("moonExplorerTestData").withPathSensitivity(PathSensitivity.RELATIVE)
     // All tests complete in approximately 5 minutes. If a test does not stop, the task fails after this time. Then the reports show the tests that completed.

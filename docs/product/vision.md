@@ -113,7 +113,7 @@ The other functions do not operate without the `moon` executable.
      The run icons and the hints of issue [#100](https://github.com/artptr/moon-explorer/issues/100) use the result of these settings.
 2. The plugin operates without a network connection. It does not send telemetry.
    The IDE sends exception reports and freeze reports of the plugin to JetBrains Marketplace only if the user agrees.
-3. The plugin operates with moon v2. The minimum version that the team tests is moon 2.2.3.
+3. The plugin operates with moon v2. The minimum moon version is moon 2.0.0. It is not necessary for users to update moon when they update the plugin. The tests use the output of the minimum version and of the newest moon 2.x.
 4. The plugin uses only the IntelliJ Platform. WebStorm and the JavaScript plugin are not necessary.
 5. The plugin uses the standard functions of the IDE, for example tool windows and run configurations.
 6. The repository contains a test workspace with sample data. Tests and examples use this workspace. They do not use data from a company.

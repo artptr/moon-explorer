@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin operates with moon 2.0.0 and later versions. Before this change, the hints in the moon configuration files did not show the task dependents with moon 2.0 and 2.1.
+
 ## [0.6.0] - 2026-11-27
 
 ### Added
