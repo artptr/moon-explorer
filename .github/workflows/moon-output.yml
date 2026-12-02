@@ -4,6 +4,7 @@
 # - Run the tests with the recorded output.
 # - If the recorded output changes, the record script fails, or the tests fail, create or update one issue.
 #
+# The workflow records only the output in src/test/testData/moon. The output of the minimum moon version in src/test/testData/moon-minimum does not change.
 # The workflow does not commit or push changes. Only a run on 'main' changes an issue.
 #
 # GitHub Actions reference: https://docs.github.com/actions

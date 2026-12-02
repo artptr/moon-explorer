@@ -23,7 +23,7 @@ To run only the tests, use `./gradlew test`.
 ## 3. Run the plugin in a sandbox IDE
 
 The plugin finds `moon` in `node_modules/.bin/` of the workspace, in the proto directories, or in `PATH`. Refer to [architecture.md](architecture.md), section 4.
-Before you start the sandbox IDE, make sure that this `moon` is moon 2.2.3 or later.
+Before you start the sandbox IDE, make sure that this `moon` is moon 2.0.0 or later.
 
 1. Run `./gradlew runIde`.
 2. Open the **Moon** tool window.
@@ -60,8 +60,10 @@ The test data contains only sample data. Do not copy data from other workspaces.
 | Path | Content |
 |------|---------|
 | `workspace/` | A moon v2 workspace with sample projects and tasks |
-| `moon/` | The recorded output of the moon CLI for the test workspace |
+| `moon/` | The recorded output of the newest moon version for the test workspace |
 | `moon/moon-version.txt` | The version of moon that the script used to record the output |
+| `moon-minimum/` | The recorded output of the minimum moon version that the plugin operates with. It has the same files as `moon/`. Refer to section 4.4. |
+| `moon-minimum/moon-version.txt` | The minimum moon version |
 | `moon/templates.json` | The output of `moon templates --json`. The script replaces the path of the workspace with `/workspace`. |
 | `moon/schemas/` | The JSON schemas that `moon sync config-schemas --force` writes to `.moon/cache/schemas/`. The tests of the schema provider copy these files to a copy of the workspace. |
 | `gutter-workspace/` | A small workspace for `MoonTaskGutterIntegrationTest`. The test copies it to a temporary directory and gives its own output of `moon query projects`. The script does not record output for this workspace. |
@@ -101,11 +103,16 @@ The file `workspace/package.json` sets the moon version. Node.js and npm are nec
 
 1. Run `scripts/record-test-data.sh`.
 2. Run `./gradlew test`.
-3. Commit the changes in `src/test/testData/`.
+3. Run `scripts/record-test-data.sh --minimum`.
+4. Run `./gradlew test`.
+5. Commit the changes in `src/test/testData/`.
 
-The script installs the moon version that `package.json` gives. Then it removes `workspace/.moon/cache/` and writes the files in `moon/`.
+Without an option, the script installs the moon version that `package.json` gives. Then it removes `workspace/.moon/cache/` and writes the files in `moon/`.
 A different moon version cannot always read the cache of the previous version.
 If a moon command fails, the script stops, and the files in `moon/` do not change.
+
+With the option `--minimum`, the script reads the version in `moon-minimum/moon-version.txt`. It installs this version in a temporary directory and writes the files in `moon-minimum/`.
+The option does not change `package.json` and `node_modules/` of the workspace.
 
 The output of `moon query projects` and `moon task-graph --json` can contain the absolute path of each project. The script replaces the path of the workspace with `/workspace`.
 The script stops with an error if a recorded file contains the path of the repository on your computer.
@@ -166,7 +173,35 @@ To update the test data to a new moon version, do these steps:
 The test `recordedWithMoonVersionOfWorkspace` compares `moon/moon-version.txt` with the moon version in `workspace/package.json`.
 If you change only `package.json`, this test fails.
 
-**NOTE:** You can use the plugin with moon 2.2.3 and later versions. If you record the output with a newer moon version, no test uses the output of moon 2.2.3.
+**NOTE:** Do not change the files in `moon-minimum/` when you update the test data to a newer moon version. Refer to section 4.4.
+
+### 4.4 Minimum moon version
+
+The plugin operates with moon 2.0.0 and later versions. The file `moon-minimum/moon-version.txt` gives this version.
+It is not necessary for users to update moon when they update the plugin. Thus the tests use the output of the minimum moon version and the output of the newest moon version.
+
+The test `MinimumMoonVersionTest` parses the files in `moon/` and in `moon-minimum/`. The plugin must get the same data from the two sets of files:
+
+- The projects, the tasks, and the task inheritance from `moon query projects`
+- The task dependents and the merge strategies from `moon task-graph --json`
+- The template directories from `moon templates --json`
+- All schema files from `moon sync config-schemas --force`
+
+Newer moon versions add task options, for example `mergeChecks` and `mergeTags`. The test ignores the merge strategies of task options that the minimum moon version does not have.
+The test also compares the minimum version in `README.md` with `moon-minimum/moon-version.txt`.
+
+If `MinimumMoonVersionTest` fails after a change to the plugin, the change uses data that only a newer moon version gives.
+Change the plugin so that it also operates with the output of the minimum moon version.
+For example, moon 2.0 and moon 2.1 write the tasks of `moon task-graph --json` in `graph.nodes`, not in `data`. `TaskGraphParser` reads the two formats.
+
+If the plugin cannot operate with the minimum moon version, do these steps:
+
+1. Create an issue that tells why the plugin needs a newer moon version.
+2. Get the approval of a maintainer in the issue.
+3. Write the new version in `moon-minimum/moon-version.txt`.
+4. Run `scripts/record-test-data.sh --minimum`.
+5. Change the minimum version in `README.md`, in section 3, in this section, and in `docs/product/vision.md`, principle 3.
+6. Add an entry to `CHANGELOG.md`.
 
 ## 5. Do a check of compatibility
 

@@ -39,7 +39,7 @@ Browse the projects and tasks in your monorepo, run any task in a couple of keys
 **Requirements**
 
 - Any IntelliJ-based IDE, version 2025.3 or later: IntelliJ IDEA, WebStorm, PyCharm, GoLand, RustRover, and the rest
-- A moon v2 workspace (tested with moon 2.2.3 and later)
+- A moon v2 workspace (tested with moon 2.0.0 and later)
 - The YAML plugin that comes bundled with the IDE, for the editor features. Everything else works without it.
 
 **Install**

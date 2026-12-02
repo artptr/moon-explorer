@@ -39,6 +39,15 @@ object TestData {
     /** Reads a recorded file from [moon]. */
     fun recorded(name: String): String = File(moon, name).readText()
 
+    /**
+     * The recorded moon CLI output of the minimum moon version that the plugin operates with. `moon-minimum/moon-version.txt` gives this version.
+     * Do not change these files when you record the output of a newer moon version. Refer to `docs/development.md`.
+     */
+    val moonMinimum = File(root, "moon-minimum")
+
+    /** Reads a recorded file from [moonMinimum]. */
+    fun recordedMinimum(name: String): String = File(moonMinimum, name).readText()
+
     // The values are immutable. Thus all tests share one parsed value, and the tests do not parse the recorded files again.
     private val taskGraph by lazy { TaskGraphParser.parse(recorded("task-graph.json")) ?: error("The recorded task graph has no data") }
     private val tasks by lazy { QueryProjectsParser.parse(recorded("query-projects.json")) }

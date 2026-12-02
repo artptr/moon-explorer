@@ -15,15 +15,20 @@ data class TaskGraph(
 object TaskGraphParser {
 
     /**
-     * Reads [json]. Gives null if the output does not contain the object `data`. The function ignores values that it does not know.
-     * Each value in `data` is a task with its dependencies. Thus the function does not read the node and edge format of the graph library of moon.
+     * Reads [json]. Gives null if the output contains no tasks. The function ignores values that it does not know.
+     * Each task contains its dependencies. Thus the function does not read the edges of the graph library of moon.
+     * - moon 2.2 and later write the tasks in the object `data`. Then `graph.nodes` contains only numbers.
+     * - Older moon versions write the tasks in the array `graph.nodes`.
      * Throws [MoonOutputException] if the output is not valid JSON.
      */
     fun parse(json: String): TaskGraph? {
-        val tasks = parseMoonJson(json).objectOrNull()?.obj("data") ?: return null
+        val output = parseMoonJson(json).objectOrNull() ?: return null
+        val tasks = output.obj("data")?.entrySet()?.map { it.value }
+            ?: output.obj("graph")?.get("nodes")?.arrayOrNull()?.toList()
+            ?: return null
         val dependents = HashMap<String, MutableSet<String>>()
         val strategies = HashMap<String, Map<String, String>>()
-        for ((_, value) in tasks.entrySet()) {
+        for (value in tasks) {
             val task = value.objectOrNull() ?: continue
             val target = task.string("target") ?: continue
             task.get("deps")?.arrayOrNull()?.forEach { dep ->
