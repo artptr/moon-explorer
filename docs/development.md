@@ -113,6 +113,7 @@ If a moon command fails, the script stops, and the files in `moon/` do not chang
 
 With the option `--minimum`, the script reads the version in `moon-minimum/moon-version.txt`. It installs this version in a temporary directory and writes the files in `moon-minimum/`.
 The option does not change `package.json` and `node_modules/` of the workspace.
+At the end, the script removes `workspace/.moon/cache/`. Thus the sandbox IDE does not use the schemas of the minimum moon version with the newest moon.
 
 The output of `moon query projects` and `moon task-graph --json` can contain the absolute path of each project. The script replaces the path of the workspace with `/workspace`.
 The script stops with an error if a recorded file contains the path of the repository on your computer.
@@ -130,7 +131,7 @@ The default output has 17 projects with 14 tasks each.
 
 ### 4.3 Find changes in the moon output
 
-The tests use the recorded output of one moon version. Thus the tests do not find a change in the output of a newer moon version.
+The tests use the recorded output of the newest moon version and of the minimum moon version. Thus the tests do not find a change in the output of a newer moon version.
 The `Moon output` workflow does this check one time each week. You can also start the workflow manually.
 
 The workflow does these steps:
@@ -185,7 +186,7 @@ The test `MinimumMoonVersionTest` parses the files in `moon/` and in `moon-minim
 - The projects, the tasks, and the task inheritance from `moon query projects`
 - The task dependents and the merge strategies from `moon task-graph --json`
 - The template directories from `moon templates --json`
-- All schema files from `moon sync config-schemas --force`
+- The same set of schema files from `moon sync config-schemas --force`
 
 Newer moon versions add task options, for example `mergeChecks` and `mergeTags`. The test ignores the merge strategies of task options that the minimum moon version does not have.
 The test also compares the minimum version in `README.md` with `moon-minimum/moon-version.txt`.

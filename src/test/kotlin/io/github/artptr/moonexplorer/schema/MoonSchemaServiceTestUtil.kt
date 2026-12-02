@@ -40,9 +40,12 @@ fun MoonSchemaService.awaitJobs() {
 /** Gives [text] as a JSON string, with the quotes. For example, a path in the fake output of moon. */
 fun jsonString(text: String): String = JsonPrimitive(text).toString()
 
-/** The output of `moon templates --json` for [root]. The recorded file has the template `package` in `/workspace/templates/package`. */
-fun recordedTemplates(root: Path): String =
-    TestData.recorded("templates.json").replace("\"/workspace", jsonString(root.toString()).dropLast(1))
+/**
+ * The output of `moon templates --json` for [root]. The recorded file has the template `package` in `/workspace/templates/package`.
+ * [recorded] reads the recorded file. The default is the output of the newest moon version.
+ */
+fun recordedTemplates(root: Path, recorded: (String) -> String = TestData::recorded): String =
+    recorded("templates.json").replace("\"/workspace", jsonString(root.toString()).dropLast(1))
 
 /**
  * Copies the test workspace to [target], without `node_modules/`, `.moon/cache/`, `.idea/`, and the `package.json` files.

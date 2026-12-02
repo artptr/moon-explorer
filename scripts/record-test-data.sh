@@ -83,4 +83,10 @@ mkdir -p "$out"
 rm -rf "$out/schemas"
 cp -R "$tmp/out"/* "$out/"
 
+# The cache now contains the schemas of the minimum version, but node_modules contains the newest moon.
+# The plugin writes the schemas only when a file is missing. Thus remove the cache.
+if [[ "$minimum" == true ]]; then
+  rm -rf "$workspace/.moon/cache"
+fi
+
 echo "Recorded the output of $(cat "$out/moon-version.txt") in $out"

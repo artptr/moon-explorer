@@ -15,7 +15,7 @@ data class TaskGraph(
 object TaskGraphParser {
 
     /**
-     * Reads [json]. Gives null if the output contains no tasks. The function ignores values that it does not know.
+     * Reads [json]. Gives null if the output has no object `data` and no array `graph.nodes`. The function ignores values that it does not know.
      * Each task contains its dependencies. Thus the function does not read the edges of the graph library of moon.
      * - moon 2.2 and later write the tasks in the object `data`. Then `graph.nodes` contains only numbers.
      * - Older moon versions write the tasks in the array `graph.nodes`.
