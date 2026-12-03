@@ -5,6 +5,7 @@ import com.intellij.util.containers.CollectionFactory
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator.PROJECT_CONFIG
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator.WORKSPACE_CONFIG
 import io.github.artptr.moonexplorer.model.ConfigWatch
+import io.github.artptr.moonexplorer.model.IGNORE_FILE_NAME_CASE
 import io.github.artptr.moonexplorer.model.vfsChild
 import io.github.artptr.moonexplorer.model.vfsPath
 import java.nio.file.Path
@@ -71,6 +72,7 @@ data class SchemaMapping(val root: String, val templateDirs: Set<String>, val so
      * - `template.<ext>` in a directory of [templateDirs]: [MoonSchema.TEMPLATE]. This directory can be outside [root].
      *
      * `<ext>` is an extension of [SCHEMA_SUFFIXES]. The files in `.moon/cache/` of [root] get no schema.
+     * The file names and the directories use the same case rule as the file system. Thus on macOS and Windows, `Moon.yml` gets [MoonSchema.PROJECT].
      */
     fun schemaFor(path: String): MoonSchema? {
         val slash = path.lastIndexOf('/')
@@ -80,19 +82,19 @@ data class SchemaMapping(val root: String, val templateDirs: Set<String>, val so
         val parent = path.substring(0, slash)
         val baseName = path.substring(slash + 1, path.lastIndexOf('.'))
         // A template directory can be outside the workspace root, for example `generator.templates: ['../templates']`.
-        if (baseName == TEMPLATE_CONFIG && parent in templateDirs) return MoonSchema.TEMPLATE
+        if (FileUtil.namesEqual(baseName, TEMPLATE_CONFIG) && parent in templateDirs) return MoonSchema.TEMPLATE
         if (!FileUtil.startsWith(path, root)) return null
         if (FileUtil.startsWith(path, dirs.moonDir)) {
             return when {
                 FileUtil.startsWith(path, moonTasks) -> MoonSchema.TASKS
                 !FileUtil.pathsEqual(parent, dirs.moonDir) -> null
-                baseName == WORKSPACE_CONFIG -> MoonSchema.WORKSPACE
-                baseName == TOOLCHAINS_CONFIG -> MoonSchema.TOOLCHAINS
-                baseName == EXTENSIONS_CONFIG -> MoonSchema.EXTENSIONS
+                FileUtil.namesEqual(baseName, WORKSPACE_CONFIG) -> MoonSchema.WORKSPACE
+                FileUtil.namesEqual(baseName, TOOLCHAINS_CONFIG) -> MoonSchema.TOOLCHAINS
+                FileUtil.namesEqual(baseName, EXTENSIONS_CONFIG) -> MoonSchema.EXTENSIONS
                 else -> null
             }
         }
-        return if (baseName == PROJECT_CONFIG) MoonSchema.PROJECT else null
+        return if (FileUtil.namesEqual(baseName, PROJECT_CONFIG)) MoonSchema.PROJECT else null
     }
 
     companion object {
@@ -108,8 +110,10 @@ data class SchemaMapping(val root: String, val templateDirs: Set<String>, val so
         /**
          * Gives true if the file name [name] has a base name and an extension of [SCHEMA_SUFFIXES]. Only such a file can have a moon schema.
          * A name without a base name, for example `.yml`, is not a configuration file.
+         * If [ignoreCase] is true, the comparison of the extension ignores the case. The default is the case rule of the file system.
          */
-        fun isSchemaFileName(name: CharSequence): Boolean = name.lastIndexOf('.') > 0 && SCHEMA_SUFFIXES.any { name.endsWith(it) }
+        fun isSchemaFileName(name: CharSequence, ignoreCase: Boolean = IGNORE_FILE_NAME_CASE): Boolean =
+            name.lastIndexOf('.') > 0 && SCHEMA_SUFFIXES.any { name.endsWith(it, ignoreCase) }
 
         /** Makes the mapping for the workspace [root] and the template directories [templateDirs], with [SchemaSource.LOCAL]. */
         fun of(root: Path, templateDirs: Collection<Path> = emptyList()): SchemaMapping =

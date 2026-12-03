@@ -62,6 +62,12 @@ internal fun vfsPath(path: Path): String = FileUtil.toSystemIndependentName(path
 /** Adds [name] to the VFS path [dir]. A root directory, for example `/` or `C:/`, already ends with `/`. */
 internal fun vfsChild(dir: String, name: String): String = if (dir.endsWith('/')) "$dir$name" else "$dir/$name"
 
+/**
+ * True if the file system ignores the case of names, for example the default file systems of macOS and Windows.
+ * Then moon can read `Moon.yml` when it looks for `moon.yml`. [FileUtil.startsWith] and [FileUtil.namesEqual] use the same rule.
+ */
+internal val IGNORE_FILE_NAME_CASE: Boolean = !SystemInfo.isFileSystemCaseSensitive
+
 /** Finds the changes of the moon configuration files after which the tree shows old tasks. */
 object MoonConfigFiles {
 
@@ -72,16 +78,10 @@ object MoonConfigFiles {
     private fun configFileSuffixes(base: String) = MoonWorkspaceLocator.CONFIG_FILE_EXTENSIONS.map { "$base.$it" }
 
     /**
-     * True if the file system ignores the case of names, for example the default file systems of macOS and Windows.
-     * Then moon can read `Moon.yml` when it looks for `moon.yml`. [FileUtil.startsWith] uses the same rule for the directories.
-     */
-    private val IGNORE_CASE = !SystemInfo.isFileSystemCaseSensitive
-
-    /**
      * Gives the item of [suffixes] at the end of [path], or null if no item agrees. If [ignoreCase] is true, the comparison ignores the case.
      * The function uses an index and not an iterator. Thus it makes no new object.
      */
-    internal fun matchingSuffix(path: String, suffixes: List<String>, ignoreCase: Boolean = IGNORE_CASE): String? {
+    internal fun matchingSuffix(path: String, suffixes: List<String>, ignoreCase: Boolean = IGNORE_FILE_NAME_CASE): String? {
         for (i in suffixes.indices) {
             val suffix = suffixes[i]
             if (path.endsWith(suffix, ignoreCase)) return suffix
