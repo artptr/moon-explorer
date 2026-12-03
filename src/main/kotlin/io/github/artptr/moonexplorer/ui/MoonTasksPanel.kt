@@ -225,30 +225,21 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
     }
 
     /**
-     * Gives the targets of the selected task nodes, in the sequence of the tree. The pin actions use them.
+     * Gives the targets of the selected task nodes. The pin actions use them.
      * The list contains the targets of the pinned tasks that are not available. Each target is in the list one time.
      * The value is null if there is no selection, or if a selected node is not a task node.
      */
-    internal fun selectedTaskTargets(): List<String>? {
-        val paths = tree.selectionPaths?.sortedBy(tree::getRowForPath) ?: return null
-        return paths.map {
-            when (val node = it.lastPathComponent) {
-                is TaskNode -> node.task.target
-                is UnavailableTaskNode -> node.target
-                else -> return null
-            }
-        }.distinct()
+    internal fun selectedTaskTargets(): List<String>? = selectedItems {
+        when (it) {
+            is TaskNode -> it.task.target
+            is UnavailableTaskNode -> it.target
+            else -> null
+        }
     }
 
-    /** Pins the tasks [targets] and shows the tree again. Call this function on the EDT. */
-    internal fun pin(targets: List<String>) {
-        settings.pin(targets)
-        showTreeAgain()
-    }
-
-    /** Unpins the tasks [targets] and shows the tree again. Call this function on the EDT. */
-    internal fun unpin(targets: List<String>) {
-        settings.unpin(targets)
+    /** Changes the pinned tasks with [change] and shows the tree again. Call this function on the EDT. */
+    internal fun changePinned(change: MoonSettings.() -> Unit) {
+        settings.change()
         showTreeAgain()
     }
 
@@ -287,16 +278,17 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
 
     /**
      * Shows the tasks of [state]. [previous] is the loaded state that the tree showed before this call, or null.
-     * If the workspace has no tasks, the panel shows a message. If the user has pinned tasks, the panel shows the tree with only the Pinned node.
-     * Thus the user can unpin the tasks.
+     * If the tree has no nodes, the panel shows a message. A workspace without tasks has a tree with only the Pinned node
+     * if the user has pinned tasks. Thus the user can unpin the tasks.
      */
     private fun showLoaded(state: TasksState.Loaded, previous: TasksState.Loaded?) {
-        if (state.tasks.projects.isEmpty() && settings.pinnedTargets.isEmpty()) {
-            showMessage(MoonExplorerBundle.message("tasks.message.noTasks"))
+        // A load, a failed refresh, and a refresh without changes give the tasks that the tree shows now. Then the tree stays the same.
+        if (state.tasks == previous?.tasks) {
+            cardLayout.show(cards, TREE_CARD)
             return
         }
-        // A load, a failed refresh, and a refresh without changes give the tasks that the tree shows now. Then the tree stays the same.
-        if (state.tasks == previous?.tasks) cardLayout.show(cards, TREE_CARD) else showTree(state.tasks)
+        val root = buildTaskTree(state.tasks, category, mainGroup, settings.pinnedTargets)
+        if (root.childCount == 0) showMessage(MoonExplorerBundle.message("tasks.message.noTasks")) else showTree(root)
     }
 
     /** The main group of the tree. The plugin keeps the value in the settings of the IDE project. */
@@ -327,14 +319,14 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         state.lastLoaded?.let { showLoaded(it, previous = null) }
     }
 
-    private fun showTree(tasks: WorkspaceTasks) {
+    private fun showTree(root: DefaultMutableTreeNode) {
         // Keep the expanded nodes and the selected nodes after a refresh. The keys of the nodes contain IDs,
         // thus a change of a description does not collapse a node.
         val expanded = TreeUtil.collectExpandedObjects(tree, ::keyPath).toSet()
         val selectedKeys = tree.selectionPaths.orEmpty().map(::keyPath).toSet()
         val hadPinnedNode = pinnedPath() != null
 
-        (tree.model as DefaultTreeModel).setRoot(buildTaskTree(tasks, category, mainGroup, settings.pinnedTargets))
+        (tree.model as DefaultTreeModel).setRoot(root)
 
         // The tree opens the Pinned node when the tree shows it for the first time. After that, the tree keeps the node open or closed.
         if (!hadPinnedNode) pinnedPath()?.let(tree::expandPath)
@@ -392,7 +384,7 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
     }
 
     /** Gives the path of the Pinned node, or null if the tree has no Pinned node. The Pinned node is always the first node. */
-    private fun pinnedPath(): TreePath? {
+    internal fun pinnedPath(): TreePath? {
         val root = tree.model.root as? DefaultMutableTreeNode ?: return null
         val first = root.takeIf { it.childCount > 0 }?.getChildAt(0) as? PinnedNode ?: return null
         return TreePath(arrayOf(root, first))

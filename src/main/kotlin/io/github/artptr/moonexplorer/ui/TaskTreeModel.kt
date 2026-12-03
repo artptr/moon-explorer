@@ -58,7 +58,7 @@ private fun addGroups(parent: DefaultMutableTreeNode, projects: List<MoonProject
                 .toSortedMap(ID_ORDER)
                 .forEach { (name, tasksWithName) ->
                     val nameNode = TaskNameNode(name)
-                    tasksWithName.forEach { nameNode.add(TaskNode(it, showProject = true)) }
+                    tasksWithName.forEach { nameNode.add(TaskNode(it, TaskLabel.PROJECT_ID)) }
                     parent.add(nameNode)
                 }
         }
@@ -66,10 +66,10 @@ private fun addGroups(parent: DefaultMutableTreeNode, projects: List<MoonProject
 }
 
 private fun pinnedNode(tasks: WorkspaceTasks, pinned: List<String>): PinnedNode {
-    val tasksByTarget = tasks.allTasks.associateBy { it.target }
     return PinnedNode().apply {
-        pinned.distinct().sortedById { it }.forEach { target ->
-            add(tasksByTarget[target]?.let { TaskNode(it, showTarget = true) } ?: UnavailableTaskNode(target))
+        // The settings keep each target one time. A person can change the workspace file manually, thus remove the duplicates here.
+        pinned.distinct().sortedWith(ID_ORDER).forEach { target ->
+            add(tasks.tasksByTarget[target]?.let { TaskNode(it, TaskLabel.TARGET) } ?: UnavailableTaskNode(target))
         }
     }
 }
@@ -91,13 +91,9 @@ sealed class TaskTreeNode(userObject: Any?, allowsChildren: Boolean = true) : De
 
 /** The tree node at the top of the tree that contains the pinned tasks. */
 class PinnedNode : TaskTreeNode(null) {
-    override val key: String = KEY
+    override val key: String = "pinned"
     override val icon: Icon get() = AllIcons.General.Pin
     override fun toString(): String = MoonExplorerBundle.message("tasks.tree.pinned")
-
-    internal companion object {
-        const val KEY = "pinned"
-    }
 }
 
 /**
@@ -122,27 +118,32 @@ class ProjectNode(val project: MoonProject) : TaskTreeNode(project) {
     override fun toString(): String = project.id
 }
 
-/**
- * A tree node for a task. [toString] gives [label], the name that the tree shows.
- * If [showProject] is true, the node shows the project ID, because the parent node gives the task name.
- * If [showTarget] is true, the node shows the target, for example in the [PinnedNode].
- */
-class TaskNode(val task: MoonTask, val showProject: Boolean = false, val showTarget: Boolean = false) : TaskTreeNode(task, false) {
+/** The name that a [TaskNode] shows. */
+enum class TaskLabel {
+    /** The task ID, because the parent node gives the project. */
+    TASK_ID,
+
+    /** The project ID, because the parent node gives the task name. */
+    PROJECT_ID,
+
+    /** The target, for example in the [PinnedNode]. */
+    TARGET,
+}
+
+/** A tree node for a task. [toString] gives [label], the name that the tree shows. [shows] sets this name. */
+class TaskNode(val task: MoonTask, val shows: TaskLabel = TaskLabel.TASK_ID) : TaskTreeNode(task, false) {
     override val key: String = taskKey(task.target)
-    override val icon: Icon get() = if (showProject && !showTarget) AllIcons.Nodes.Module else MoonIcons.Moon
+    override val icon: Icon get() = if (shows == TaskLabel.PROJECT_ID) AllIcons.Nodes.Module else MoonIcons.Moon
     override fun toString(): String = label
 
     /** The ID of the project of the task. */
     val projectId: String = targetProjectId(task.target)
 
-    /**
-     * The name that the node shows. It is the target if [showTarget] is true. It is the project ID if the parent node gives the task name.
-     * If not, it is the task ID.
-     */
-    val label: String = when {
-        showTarget -> task.target
-        showProject -> projectId
-        else -> task.id
+    /** The name that the node shows. */
+    val label: String = when (shows) {
+        TaskLabel.TASK_ID -> task.id
+        TaskLabel.PROJECT_ID -> projectId
+        TaskLabel.TARGET -> task.target
     }
 }
 
@@ -206,10 +207,9 @@ class TaskTreeCellRenderer : ColoredTreeCellRenderer() {
         row: Int,
         hasFocus: Boolean,
     ) {
-        toolTipText = null
+        toolTipText = (value as? TaskTreeNode)?.tooltip
         if (value is TaskTreeNode) {
             icon = value.icon
-            toolTipText = value.tooltip
             append(value.toString(), value.attributes)
             (value as? TaskNode)?.task?.let(::appendTaskDescription)
         } else {

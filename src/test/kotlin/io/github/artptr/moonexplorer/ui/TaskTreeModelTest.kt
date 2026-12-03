@@ -56,7 +56,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         val lint = byName.childNodes().single { (it as TaskNameNode).name == "lint" }
         val children = lint.childNodes().map { it as TaskNode }
         assertEquals(listOf("admin", "api", "db", "icons", "scripts", "ui", "utils", "web", "worker"), children.map { it.projectId })
-        assertTrue(children.all { it.task.id == "lint" && it.showProject && it.isLeaf })
+        assertTrue(children.all { it.task.id == "lint" && it.shows == TaskLabel.PROJECT_ID && it.isLeaf })
         val audit = byName.childNodes().single { (it as TaskNameNode).name == "audit" }
         assertEquals(listOf("api", "db", "worker"), audit.childNodes().map { (it as TaskNode).projectId })
     }
@@ -90,7 +90,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(listOf("backend", "frontend", none), tree.childNames())
         assertEquals(listOf("audit", "build", "check", "format", "lint", "migrate", "start", "test", "unit"), tree.child("backend").childNames())
         assertEquals(listOf("api", "db", "worker"), tree.child("backend", "audit").childNames())
-        assertTrue(tree.child("backend", "audit").childNodes().all { it is TaskNode && it.showProject && it.isLeaf })
+        assertTrue(tree.child("backend", "audit").childNodes().all { it is TaskNode && it.shows == TaskLabel.PROJECT_ID && it.isLeaf })
         assertEquals(listOf("changelog", "lint"), tree.child(none).childNames())
     }
 
@@ -132,7 +132,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(listOf("internal", "node", "public", "react", "shared", none), tree.childNames())
         assertEquals(listOf("admin", "ui", "web"), tree.child("react", "build").childNames())
         assertEquals(listOf("api", "db", "worker"), tree.child("node", "audit").childNames())
-        assertTrue(tree.child("react", "build").childNodes().all { it is TaskNode && it.showProject && it.isLeaf })
+        assertTrue(tree.child("react", "build").childNodes().all { it is TaskNode && it.shows == TaskLabel.PROJECT_ID && it.isLeaf })
     }
 
     fun testNoneNodeIsLastAndGray() {
@@ -159,10 +159,13 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(categories.size, noneKeys.toSet().size)
     }
 
+    /** Gives the renderer after it rendered [node]. */
+    private fun rendered(node: DefaultMutableTreeNode) = TaskTreeCellRenderer().apply {
+        getTreeCellRendererComponent(Tree(), node, false, false, true, 0, false)
+    }
+
     private fun render(node: DefaultMutableTreeNode): List<Pair<String, SimpleTextAttributes>> {
-        val renderer = TaskTreeCellRenderer()
-        renderer.getTreeCellRendererComponent(Tree(), node, false, false, true, 0, false)
-        val iterator = renderer.iterator()
+        val iterator = rendered(node).iterator()
         val fragments = mutableListOf<Pair<String, SimpleTextAttributes>>()
         while (iterator.hasNext()) {
             val text = iterator.next()
@@ -219,7 +222,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         val web = tree.childNodes().single { (it as? ProjectNode)?.project?.id == "web" }
         val build = web.childNodes().single { (it as TaskNode).task.id == "build" } as TaskNode
         assertEquals("build", build.toString())
-        assertFalse(build.showTarget)
+        assertEquals(TaskLabel.TASK_ID, build.shows)
     }
 
     fun testPinnedTaskThatIsNotInTheWorkspaceIsUnavailable() {
@@ -236,9 +239,5 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertNull(rendererTooltip(task("web", "build")))
     }
 
-    private fun rendererTooltip(node: DefaultMutableTreeNode): String? {
-        val renderer = TaskTreeCellRenderer()
-        renderer.getTreeCellRendererComponent(Tree(), node, false, false, true, 0, false)
-        return renderer.toolTipText
-    }
+    private fun rendererTooltip(node: DefaultMutableTreeNode): String? = rendered(node).toolTipText
 }

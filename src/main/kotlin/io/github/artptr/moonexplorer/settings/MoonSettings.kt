@@ -65,7 +65,7 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
      * The plugin does not remove a target that is not in the output of moon. Refer to issue #75.
      */
     val pinnedTargets: List<String>
-        get() = state.pinnedTargets.distinct()
+        get() = state.pinnedTargets
 
     /** Gives true if the user pinned the task [target]. */
     fun isPinned(target: String): Boolean = target in state.pinnedTargets
@@ -81,8 +81,8 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
     /** Removes [targets] from [pinnedTargets]. */
     fun unpin(targets: Collection<String>) {
         val removed = targets.toSet()
-        if (state.pinnedTargets.none { it in removed }) return
-        state.pinnedTargets = state.pinnedTargets.filterNot { it in removed }.toMutableList()
+        val kept = state.pinnedTargets.filterNot { it in removed }
+        if (kept.size != state.pinnedTargets.size) state.pinnedTargets = kept.toMutableList()
     }
 
     /**

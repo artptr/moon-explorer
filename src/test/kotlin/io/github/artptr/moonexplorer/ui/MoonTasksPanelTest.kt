@@ -80,9 +80,9 @@ class MoonTasksPanelTest : MoonTasksPanelTestCase() {
         assertTrue(panel.loadingPanel.isLoading)
         assertEquals(MoonTasksPanel.TREE_CARD, panel.visibleCard)
         assertEquals(9, panel.tree.model.getChildCount(panel.tree.model.root))
-        assertEquals(TestData.recordedState(), treeData(SHOWN_TASKS))
+        assertEquals(TestData.recordedState(), panel.treeData(SHOWN_TASKS))
         panel.render(TasksState.NoWorkspace)
-        assertNull(treeData(SHOWN_TASKS))
+        assertNull(panel.treeData(SHOWN_TASKS))
     }
 
     fun testRefreshAfterAnEmptyWorkspaceKeepsTheMessage() {
@@ -91,7 +91,7 @@ class MoonTasksPanelTest : MoonTasksPanelTestCase() {
         panel.render(TasksState.Loading(empty))
         assertEquals(MoonTasksPanel.MESSAGE_CARD, panel.visibleCard)
         assertEquals(MoonExplorerBundle.message("tasks.message.noTasks"), panel.messageArea.text)
-        assertNull(treeData(SHOWN_TASKS))
+        assertNull(panel.treeData(SHOWN_TASKS))
     }
 
     fun testLoadedShowsTree() {
@@ -174,60 +174,43 @@ class MoonTasksPanelTest : MoonTasksPanelTestCase() {
         assertNull("Task name nodes with different names have no task list", panel.selectedTaskNameTasks())
     }
 
-    /**
-     * Gives a data context with the data of [base] and the data snapshot of the panel.
-     * The actions of the context menu get their data from this snapshot.
-     */
-    private fun panelData(base: DataContext = DataContext.EMPTY_CONTEXT): DataContext =
-        CustomizedDataContext.withSnapshot(base) { panel.uiDataSnapshot(it) }
-
-    /** Gives the value of [key] in the data snapshot of the panel. */
-    private fun <T : Any> treeData(key: DataKey<T>): T? = panelData().getData(key)
-
     fun testDataContextHasTheSelectedTasks() {
         panel.loadRecorded()
         panel.tree.selectionPaths = arrayOf(panel.taskPath("web:build"), panel.taskPath("api:audit"))
-        assertEquals(listOf("web:build", "api:audit"), treeData(SELECTED_TASKS)?.map { it.target })
-        assertNull(treeData(SELECTED_TASK_NAME_TASKS))
+        assertEquals(listOf("web:build", "api:audit"), panel.treeData(SELECTED_TASKS)?.map { it.target })
+        assertNull(panel.treeData(SELECTED_TASK_NAME_TASKS))
     }
 
     fun testDataContextHasTheTasksOfTheSelectedTaskName() {
         panel.loadRecorded()
         panel.changeMainGroup(TaskGrouping.TASK_NAME)
         panel.tree.selectionPath = namePath(null, "audit")
-        assertEquals(listOf("api:audit", "db:audit", "worker:audit"), treeData(SELECTED_TASK_NAME_TASKS)?.map { it.target })
-        assertNull(treeData(SELECTED_TASKS))
+        assertEquals(listOf("api:audit", "db:audit", "worker:audit"), panel.treeData(SELECTED_TASK_NAME_TASKS)?.map { it.target })
+        assertNull(panel.treeData(SELECTED_TASKS))
         assertNull(panel.selectedTask())
     }
 
     fun testDataContextHasTheSelectedProjectAndTheShownTasks() {
-        assertNull(treeData(SHOWN_TASKS))
+        assertNull(panel.treeData(SHOWN_TASKS))
         panel.loadRecorded()
         panel.tree.selectionPath = panel.projectPath("web")
-        assertEquals("web", treeData(SELECTED_PROJECT)?.id)
-        assertEquals(TestData.recordedState(), treeData(SHOWN_TASKS))
+        assertEquals("web", panel.treeData(SELECTED_PROJECT)?.id)
+        assertEquals(TestData.recordedState(), panel.treeData(SHOWN_TASKS))
         panel.tree.selectionPath = panel.taskPath("web:build")
-        assertNull(treeData(SELECTED_PROJECT))
+        assertNull(panel.treeData(SELECTED_PROJECT))
         panel.tree.selectionPaths = arrayOf(panel.projectPath("web"), panel.projectPath("api"))
-        assertNull(treeData(SELECTED_PROJECT))
-    }
-
-    /** Gives true if the registered action [id] is visible in the context menu of the selected nodes. The action gets the data of the panel. */
-    private fun isInContextMenu(id: String): Boolean {
-        val action = ActionManager.getInstance().getAction(id)
-        val context = panelData(SimpleDataContext.getProjectContext(project))
-        return TestActionEvent.createTestEvent(action, context).also(action::update).presentation.isEnabledAndVisible
+        assertNull(panel.treeData(SELECTED_PROJECT))
     }
 
     fun testContextMenuOfAProjectNodeAndATaskNodeHasJumpToSource() {
         panel.loadRecorded()
         panel.tree.selectionPath = panel.projectPath("web")
-        assertTrue(isInContextMenu("MoonExplorer.JumpToSource"))
+        assertTrue(panel.contextMenuPresentation("MoonExplorer.JumpToSource", project).isEnabledAndVisible)
         panel.tree.selectionPath = panel.taskPath("web:lint")
-        assertTrue(isInContextMenu("MoonExplorer.JumpToSource"))
+        assertTrue(panel.contextMenuPresentation("MoonExplorer.JumpToSource", project).isEnabledAndVisible)
         panel.changeCategory(TaskCategory.LAYER)
         panel.tree.selectionPath = panel.allPaths().first { it.lastPathComponent is CategoryNode }
-        assertFalse(isInContextMenu("MoonExplorer.JumpToSource"))
+        assertFalse(panel.contextMenuPresentation("MoonExplorer.JumpToSource", project).isEnabledAndVisible)
     }
 
     fun testCategoryAndProjectNodesHaveNoTaskLists() {

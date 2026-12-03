@@ -186,7 +186,7 @@ abstract class PinTaskActionBase(private val pin: Boolean) : DumbAwareAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val targets = applicableTargets(e) ?: return
         val panel = e.getData(TASKS_PANEL) ?: return
-        if (pin) panel.pin(targets) else panel.unpin(targets)
+        panel.changePinned { if (pin) pin(targets) else unpin(targets) }
     }
 
     /** Gives the selected targets that the action changes, or null if the action does not change a target. */

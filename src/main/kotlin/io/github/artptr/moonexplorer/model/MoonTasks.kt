@@ -115,6 +115,9 @@ data class WorkspaceTasks(
      * Thus the class makes the list only one time. The list is not a part of [equals].
      */
     val allTasks: List<MoonTask> by lazy { projects.flatMap { it.tasks } }
+
+    /** All tasks of all projects by target. The tree finds the pinned tasks in this map. The map is not a part of [equals]. */
+    val tasksByTarget: Map<String, MoonTask> by lazy { allTasks.associateBy { it.target } }
 }
 
 /** The main group of the tree of the Moon tool window. It sets the structure in each [TaskCategory] node. */

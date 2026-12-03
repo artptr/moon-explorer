@@ -113,6 +113,20 @@ fun tasksPanelEvent(action: AnAction, project: Project, panel: MoonTasksPanel): 
     SimpleDataContext.builder().add(CommonDataKeys.PROJECT, project).add(TASKS_PANEL, panel).build(),
 )
 
+/**
+ * Gives a data context with the data of [base] and the data snapshot of the panel.
+ * The actions of the context menu get their data from this snapshot.
+ */
+fun MoonTasksPanel.panelData(base: DataContext = DataContext.EMPTY_CONTEXT): DataContext =
+    CustomizedDataContext.withSnapshot(base) { uiDataSnapshot(it) }
+
+/** Gives the value of [key] in the data snapshot of the panel. */
+fun <T : Any> MoonTasksPanel.treeData(key: DataKey<T>): T? = panelData().getData(key)
+
+/** Gives the presentation of the registered action [id] in the context menu of the selected nodes. The action gets the data of the panel. */
+fun MoonTasksPanel.contextMenuPresentation(id: String, project: Project): Presentation =
+    ActionManager.getInstance().getAction(id).updatedPresentation(panelData(SimpleDataContext.getProjectContext(project)))
+
 /** Updates [this] action with the data context [context], and gives the presentation. */
 fun AnAction.updatedPresentation(context: DataContext): Presentation =
     TestActionEvent.createTestEvent(this, context).also(::update).presentation

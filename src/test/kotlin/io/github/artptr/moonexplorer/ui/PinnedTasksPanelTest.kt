@@ -1,8 +1,6 @@
 package io.github.artptr.moonexplorer.ui
 
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.actionSystem.CustomizedDataContext
-import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.components.service
 import com.intellij.testFramework.TestActionEvent
@@ -16,33 +14,32 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
 
     private val settings get() = project.service<MoonSettings>()
 
-    private fun context() = CustomizedDataContext.withSnapshot(SimpleDataContext.getProjectContext(project)) { panel.uiDataSnapshot(it) }
-
-    private fun <T : Any> treeData(key: DataKey<T>): T? = context().getData(key)
-
-    /** Gives true if the registered action [id] is visible for the selected nodes. */
-    private fun isVisible(id: String): Boolean {
-        val action = ActionManager.getInstance().getAction(id)
-        return TestActionEvent.createTestEvent(action, context()).also(action::update).presentation.isEnabledAndVisible
-    }
+    /** Gives true if the registered action [id] is visible in the context menu of the selected nodes. */
+    private fun isVisible(id: String): Boolean = panel.contextMenuPresentation(id, project).isEnabledAndVisible
 
     private fun perform(id: String) {
         val action = ActionManager.getInstance().getAction(id)
-        val event = TestActionEvent.createTestEvent(action, context())
+        val event = TestActionEvent.createTestEvent(action, panel.panelData(SimpleDataContext.getProjectContext(project)))
         action.update(event)
         assertTrue("$id must be visible", event.presentation.isEnabledAndVisible)
         action.actionPerformed(event)
     }
 
-    private fun pinnedPath(): TreePath? = panel.allPaths().singleOrNull { it.lastPathComponent is PinnedNode }
+    private fun pinnedPath(): TreePath? = panel.pinnedPath()
 
     /** Gives the text of the nodes in the Pinned node. */
     private fun pinnedTexts(): List<String> = pinnedPath()?.let { path ->
         (path.lastPathComponent as PinnedNode).children().toList().map { it.toString() }
     }.orEmpty()
 
+    /** Gives the path of the node of [target] in the Pinned node. The node is a [TaskNode] or an [UnavailableTaskNode]. */
     private fun pinnedChildPath(target: String): TreePath = panel.allPaths().single {
-        it.parentPath?.lastPathComponent is PinnedNode && (it.lastPathComponent as TaskTreeNode).key == "task:$target"
+        if (it.parentPath?.lastPathComponent !is PinnedNode) return@single false
+        when (val node = it.lastPathComponent) {
+            is TaskNode -> node.task.target == target
+            is UnavailableTaskNode -> node.target == target
+            else -> false
+        }
     }
 
     fun testPinAndUnpinFromTheContextMenu() {
@@ -97,7 +94,7 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
     fun testPinActionsAreNotVisibleForAProjectNode() {
         panel.loadRecorded()
         panel.tree.selectionPaths = arrayOf(panel.projectPath("web"), panel.taskPath("api:audit"))
-        assertNull(treeData(SELECTED_TASK_TARGETS))
+        assertNull(panel.treeData(SELECTED_TASK_TARGETS))
         assertFalse(isVisible("MoonExplorer.PinTask"))
         assertFalse(isVisible("MoonExplorer.UnpinTask"))
     }
@@ -106,7 +103,7 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
         settings.pin(listOf("web:build"))
         panel.loadRecorded()
         panel.tree.selectionPaths = arrayOf(pinnedChildPath("web:build"), panel.taskPath("web:build"))
-        assertEquals(listOf("web:build"), treeData(SELECTED_TASK_TARGETS))
+        assertEquals(listOf("web:build"), panel.treeData(SELECTED_TASK_TARGETS))
         assertEquals("web:build", panel.selectedTask()?.target)
     }
 
@@ -181,7 +178,7 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
         panel.render(TestData.loadedState(withoutWeb))
         assertTrue(pinnedChildPath("web:build").lastPathComponent is UnavailableTaskNode)
         assertEquals(listOf("web:build"), settings.pinnedTargets)
-        assertEquals("The tree keeps the selection", listOf("web:build"), treeData(SELECTED_TASK_TARGETS))
+        assertEquals("The tree keeps the selection", listOf("web:build"), panel.treeData(SELECTED_TASK_TARGETS))
 
         panel.render(TestData.loadedState(tasks))
         assertTrue(pinnedChildPath("web:build").lastPathComponent is TaskNode)
@@ -218,7 +215,7 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
         assertEquals(MoonTasksPanel.TREE_CARD, panel.visibleCard)
         assertEquals("The tree has only the Pinned node and its child", listOf(pinnedPath(), pinnedChildPath("web:build")), panel.allPaths())
         assertTrue(pinnedChildPath("web:build").lastPathComponent is UnavailableTaskNode)
-        assertNull(treeData(SHOWN_TASKS))
+        assertNull(panel.treeData(SHOWN_TASKS))
         assertFalse("The workspace has no project nodes", panel.canSelectProject())
 
         panel.tree.selectionPath = pinnedChildPath("web:build")
