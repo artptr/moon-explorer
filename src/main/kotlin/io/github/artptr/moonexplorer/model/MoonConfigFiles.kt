@@ -79,7 +79,7 @@ object MoonConfigFiles {
 
     /**
      * Gives the item of [suffixes] at the end of [path], or null if no item agrees. If [ignoreCase] is true, the comparison ignores the case.
-     * The function makes no new object. Thus it uses an index and not an iterator.
+     * The function uses an index and not an iterator. Thus it makes no new object.
      */
     internal fun matchingSuffix(path: String, suffixes: List<String>, ignoreCase: Boolean = IGNORE_CASE): String? {
         for (i in suffixes.indices) {
