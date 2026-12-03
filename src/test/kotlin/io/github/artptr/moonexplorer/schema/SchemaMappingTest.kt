@@ -133,6 +133,9 @@ class SchemaMappingTest {
         assertEquals(expected(MoonSchema.TASKS), schema("/ws/.moon/tasks/All.YML"))
         assertEquals(expected(MoonSchema.TASKS), schema("/ws/.MOON/Tasks/all.yml"))
         assertEquals(expected(MoonSchema.TEMPLATE), schema("/ws/templates/package/Template.yml"))
+        // A template directory outside the workspace root, with a different case in the directory and in the file name.
+        val outside = mappingWith("/shared/templates/lib")
+        assertEquals(expected(MoonSchema.TEMPLATE), outside.schemaFor("/shared/Templates/LIB/Template.yml"))
         // The cache gets no schema, also with a different case.
         assertNull(schema("/ws/.moon/Cache/schemas/project.yml"))
     }

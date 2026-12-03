@@ -1,11 +1,11 @@
 package io.github.artptr.moonexplorer.schema
 
-import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.util.containers.CollectionFactory
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator.PROJECT_CONFIG
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator.WORKSPACE_CONFIG
 import io.github.artptr.moonexplorer.model.ConfigWatch
+import io.github.artptr.moonexplorer.model.IGNORE_FILE_NAME_CASE
 import io.github.artptr.moonexplorer.model.vfsChild
 import io.github.artptr.moonexplorer.model.vfsPath
 import java.nio.file.Path
@@ -107,15 +107,12 @@ data class SchemaMapping(val root: String, val templateDirs: Set<String>, val so
         private const val EXTENSIONS_CONFIG = "extensions"
         private const val TEMPLATE_CONFIG = "template"
 
-        /** True if the file system ignores the case of names. [FileUtil.namesEqual] and [FileUtil.startsWith] use the same rule. */
-        private val IGNORE_CASE = !SystemInfo.isFileSystemCaseSensitive
-
         /**
          * Gives true if the file name [name] has a base name and an extension of [SCHEMA_SUFFIXES]. Only such a file can have a moon schema.
          * A name without a base name, for example `.yml`, is not a configuration file.
          * If [ignoreCase] is true, the comparison of the extension ignores the case. The default is the case rule of the file system.
          */
-        fun isSchemaFileName(name: CharSequence, ignoreCase: Boolean = IGNORE_CASE): Boolean =
+        fun isSchemaFileName(name: CharSequence, ignoreCase: Boolean = IGNORE_FILE_NAME_CASE): Boolean =
             name.lastIndexOf('.') > 0 && SCHEMA_SUFFIXES.any { name.endsWith(it, ignoreCase) }
 
         /** Makes the mapping for the workspace [root] and the template directories [templateDirs], with [SchemaSource.LOCAL]. */
