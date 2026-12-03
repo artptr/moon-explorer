@@ -183,7 +183,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(listOf("alpha", "Beta", "beta", "zeta"), listOf("zeta", "beta", "alpha", "Beta").sortedWith(ID_ORDER))
     }
 
-    private val pinned = listOf("web:build", "missing:task", "api:audit", "web:build")
+    private val pinned = listOf("web:build", "missing:task", "api:audit")
 
     fun testNoPinnedNodeWithoutPinnedTasks() {
         assertTrue(root.childNodes().none { it is PinnedNode })
@@ -201,7 +201,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         }
     }
 
-    fun testPinnedNodeShowsEachTargetOnceInAlphabeticalOrder() {
+    fun testPinnedNodeShowsTheTargetsInAlphabeticalOrder() {
         val pinnedNode = buildTaskTree(tasks, pinned = pinned).childNodes().first()
         assertEquals("Pinned", pinnedNode.toString())
         assertEquals(listOf("api:audit", "missing:task", "web:build"), pinnedNode.childNodes().map { it.toString() })

@@ -91,6 +91,22 @@ class MoonSettingsTest : BasePlatformTestCase() {
         assertFalse(settings.isPinned("ui:build"))
     }
 
+    fun testPinnedTargetsRemoveTheDuplicatesOfAChangedWorkspaceFile() {
+        val settings = load(
+            """<component name="MoonExplorerSettings"><option name="pinnedTargets"><list>""" +
+                """<option value="web:build" /><option value="api:audit" /><option value="web:build" /></list></option></component>""",
+        )
+        assertEquals(listOf("web:build", "api:audit"), settings.pinnedTargets)
+        settings.unpin(listOf("web:build"))
+        assertEquals("Unpin removes all copies", listOf("api:audit"), settings.pinnedTargets)
+    }
+
+    fun testPinnedTargetsAreACopy() {
+        val settings = MoonSettings()
+        settings.pin(listOf("web:build"))
+        assertNotSame(settings.state.pinnedTargets, settings.pinnedTargets)
+    }
+
     fun testUnpinRemovesOnlyTheTargets() {
         val settings = MoonSettings()
         settings.pin(listOf("web:build", "api:audit", "db:lint"))

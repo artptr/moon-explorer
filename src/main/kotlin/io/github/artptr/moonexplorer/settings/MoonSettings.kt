@@ -63,9 +63,10 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
      * The targets of the pinned tasks, in the sequence in which the user pinned them. Each target is in the list one time.
      * The tree shows the pinned tasks in alphabetical sequence. The plugin keeps the pin sequence, thus a later version can let the user set the sequence.
      * The plugin does not remove a target that is not in the output of moon. Refer to issue #75.
+     * The value is a copy. A person can change the workspace file manually, thus the getter removes the duplicates.
      */
     val pinnedTargets: List<String>
-        get() = state.pinnedTargets
+        get() = state.pinnedTargets.distinct()
 
     /** Gives true if the user pinned the task [target]. */
     fun isPinned(target: String): Boolean = target in state.pinnedTargets

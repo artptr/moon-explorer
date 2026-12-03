@@ -16,6 +16,7 @@ import javax.swing.tree.DefaultMutableTreeNode
  * Makes the tree nodes for [tasks]. All nodes are in alphabetical order.
  *
  * If [pinned] is not empty, the first node is a [PinnedNode] with a node for each pinned target, in the alphabetical sequence of the targets.
+ * [pinned] must contain each target one time. [io.github.artptr.moonexplorer.settings.MoonSettings.pinnedTargets] removes the duplicates.
  * The [PinnedNode] is above the category nodes. A pinned task also stays at its usual location in the tree.
  * If [tasks] does not contain a pinned target, the [PinnedNode] contains an [UnavailableTaskNode] for it.
  *
@@ -65,12 +66,9 @@ private fun addGroups(parent: DefaultMutableTreeNode, projects: List<MoonProject
     }
 }
 
-private fun pinnedNode(tasks: WorkspaceTasks, pinned: List<String>): PinnedNode {
-    return PinnedNode().apply {
-        // The settings keep each target one time. A person can change the workspace file manually, thus remove the duplicates here.
-        pinned.distinct().sortedWith(ID_ORDER).forEach { target ->
-            add(tasks.tasksByTarget[target]?.let { TaskNode(it, TaskLabel.TARGET) } ?: UnavailableTaskNode(target))
-        }
+private fun pinnedNode(tasks: WorkspaceTasks, pinned: List<String>) = PinnedNode().apply {
+    pinned.sortedWith(ID_ORDER).forEach { target ->
+        add(tasks.tasksByTarget[target]?.let { TaskNode(it, TaskLabel.TARGET) } ?: UnavailableTaskNode(target))
     }
 }
 
