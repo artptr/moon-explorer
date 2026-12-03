@@ -1,7 +1,10 @@
 package io.github.artptr.moonexplorer.schema
 
+import com.intellij.openapi.util.SystemInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Path
 
@@ -116,5 +119,31 @@ class SchemaMappingTest {
         val made = SchemaMapping.of(root, listOf(root.resolve("templates/package")))
         assertEquals(MoonSchema.TEMPLATE, made.schemaFor(made.root + "/templates/package/template.yml"))
         assertEquals(SchemaSource.LOCAL, made.source)
+    }
+
+    @Test
+    fun fileNameWithADifferentCaseFollowsTheFileSystem() {
+        val ignoreCase = !SystemInfo.isFileSystemCaseSensitive
+        fun expected(schema: MoonSchema) = if (ignoreCase) schema else null
+        assertEquals(expected(MoonSchema.PROJECT), schema("/ws/apps/web/Moon.yml"))
+        assertEquals(expected(MoonSchema.PROJECT), schema("/ws/apps/web/MOON.YAML"))
+        assertEquals(expected(MoonSchema.WORKSPACE), schema("/ws/.moon/Workspace.yml"))
+        assertEquals(expected(MoonSchema.TOOLCHAINS), schema("/ws/.moon/TOOLCHAINS.yml"))
+        assertEquals(expected(MoonSchema.EXTENSIONS), schema("/ws/.moon/Extensions.json"))
+        assertEquals(expected(MoonSchema.TASKS), schema("/ws/.moon/tasks/All.YML"))
+        assertEquals(expected(MoonSchema.TASKS), schema("/ws/.MOON/Tasks/all.yml"))
+        assertEquals(expected(MoonSchema.TEMPLATE), schema("/ws/templates/package/Template.yml"))
+        // The cache gets no schema, also with a different case.
+        assertNull(schema("/ws/.moon/Cache/schemas/project.yml"))
+    }
+
+    @Test
+    fun schemaFileNameIgnoresTheCaseOfTheExtensionOnlyIfNecessary() {
+        assertTrue(SchemaMapping.isSchemaFileName("moon.YML", ignoreCase = true))
+        assertTrue(SchemaMapping.isSchemaFileName("moon.Json", ignoreCase = true))
+        assertFalse(SchemaMapping.isSchemaFileName("moon.YML", ignoreCase = false))
+        assertTrue(SchemaMapping.isSchemaFileName("moon.yml", ignoreCase = false))
+        assertFalse(SchemaMapping.isSchemaFileName(".YML", ignoreCase = true))
+        assertFalse(SchemaMapping.isSchemaFileName("moon.TOML", ignoreCase = true))
     }
 }

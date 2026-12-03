@@ -7,6 +7,7 @@
 ### Fixed
 
 - The plugin operates with moon 2.0.0 and later versions. Before this change, the hints in the moon configuration files did not show the task dependents with moon 2.0 and 2.1.
+- On macOS and Windows, the moon configuration files get their JSON schemas also if the names have a different case, for example `Moon.yml` or `.moon/Workspace.yml`. These file systems ignore the case of names, and moon reads these files. Before this change, these files got no schema.
 
 ## [0.6.0] - 2026-11-27
 
