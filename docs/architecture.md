@@ -134,6 +134,7 @@ All moon commands of the plugin use the same executable.
 The plugin finds the `moon` executable one time for each load. `settings.MoonExecutableService` keeps the workspace root and the executable of the last successful load.
 A run and the schema commands use these values. Thus a run uses the same workspace as the tool window.
 
+A failed load keeps the values, the same as the tree keeps the tasks. A load that finds no workspace removes them.
 If no load is complete, a run finds the values again.
 If the path in the settings changes, the service does not give the kept values. Then the next load and the next run find the executable again.
 

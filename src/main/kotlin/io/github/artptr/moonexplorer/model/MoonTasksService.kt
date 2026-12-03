@@ -149,16 +149,20 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
             // The service gives this root to the listener before moon starts. Thus a change during the load also causes a refresh.
             watchConfig(root, dir, last)
             // Find moon one time for the two commands. The runs also use the result of a successful load. Refer to MoonExecutableService.lastSuccessfulLoad.
-            // The result keeps an unexpected error of the search. The query gives the error to TasksLoader. Thus the load gives UnexpectedError, or Stale after a successful load.
             val settingsPath = executables.settingsPath
-            val search = root?.let { runCatching { findExecutableFn(settingsPath, it) } }
-            val executable = search?.getOrNull()?.executable
+            val searchResult = root?.let { findOnce(findExecutableFn, settingsPath, it) }
+            val executable = searchResult?.getOrNull()?.executable
             val location = if (root != null && executable != null) MoonLocation(root, executable, settingsPath) else null
             // Start moon task-graph now. Thus the two moon processes run at the same time.
             // The task graph runs in a child coroutine of the load. Thus a new load also cancels it.
             val graph = location?.let { async { TasksLoader.loadTaskGraph(it.workspaceRoot) { _ -> taskGraphFn(it) } } }
+            // Without an executable, the query gives NotFound, or throws the error of the search again.
+            // TasksLoader changes this error to UnexpectedError. Thus a search error gives the same state as an error of the query.
+            val query: suspend (Path) -> CliResult = { _ ->
+                location?.let { queryProjectsFn(it) } ?: CliResult.NotFound(searchResult?.getOrThrow()?.examined.orEmpty())
+            }
             // A load with the same result gives the last instance. Thus the users of the state do not repeat their work for it.
-            val result = TasksLoader.loadTasksIn(root, { _ -> location?.let { queryProjectsFn(it) } ?: CliResult.NotFound(search?.getOrThrow()?.examined.orEmpty()) }, last)
+            val result = TasksLoader.loadTasksIn(root, query, last)
             // A failure after a successful load gives Stale. Thus the tree keeps the last correct tasks.
             // NoWorkspace does not keep the last load, because the old tasks are not correct.
             val state = if (result is TasksState.Failure && last != null) TasksState.Stale(last, result) else result
@@ -183,6 +187,17 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
             }
         }
     }
+
+    /**
+     * Calls [find] with [settingsPath] and [root]. The result keeps an [Exception] of [find].
+     * [TasksLoader.loadTasksIn] handles the same exceptions. An [Error] goes to the caller.
+     */
+    private fun findOnce(find: (String, Path) -> MoonExecutableSearch, settingsPath: String, root: Path): Result<MoonExecutableSearch> =
+        try {
+            Result.success(find(settingsPath, root))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
 
     /**
      * Gives a copy of this state with [graph]. If the task graph did not change, the function gives this instance.

@@ -33,6 +33,8 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
     /**
      * Finds moon with the path from the settings (the first argument) in the workspace root (the second argument).
      * Tests change this value to a fake. Thus the tests do not use the environment of the IDE. Refer to [resetForTests].
+     * Change it only on the test thread, before the load or the call that finds moon.
+     * The settings page does not use this value. Refer to [find].
      */
     internal var search: (String, Path?) -> MoonExecutableSearch = defaultSearch
 
@@ -80,7 +82,10 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
      */
     fun workspaceRoot(projectDir: Path? = projectDir()): Path? = projectDir?.let(MoonWorkspaceLocator::findWorkspaceRoot)
 
-    /** Finds the workspace root from [projectDir] and then finds moon in [env]. Tests give the values. */
+    /**
+     * Finds the workspace root from [projectDir] and then finds moon in [env]. Tests give the values.
+     * This function does not use [search], because it uses [env]. Thus a fake [search] does not change its result.
+     */
     internal fun find(
         settingsPath: String,
         projectDir: Path?,
