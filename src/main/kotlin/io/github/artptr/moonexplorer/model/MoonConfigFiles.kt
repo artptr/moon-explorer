@@ -79,10 +79,15 @@ object MoonConfigFiles {
 
     /**
      * Gives the item of [suffixes] at the end of [path], or null if no item agrees. If [ignoreCase] is true, the comparison ignores the case.
-     * The comparison makes no new object.
+     * The function makes no new object. Thus it uses an index and not an iterator.
      */
-    internal fun matchingSuffix(path: String, suffixes: List<String>, ignoreCase: Boolean = IGNORE_CASE): String? =
-        suffixes.firstOrNull { path.endsWith(it, ignoreCase) }
+    internal fun matchingSuffix(path: String, suffixes: List<String>, ignoreCase: Boolean = IGNORE_CASE): String? {
+        for (i in suffixes.indices) {
+            val suffix = suffixes[i]
+            if (path.endsWith(suffix, ignoreCase)) return suffix
+        }
+        return null
+    }
 
     /**
      * Gives true if a change of [path] can change the output of `moon query projects`. [path] is a path of the VFS, with `/` as the separator.
