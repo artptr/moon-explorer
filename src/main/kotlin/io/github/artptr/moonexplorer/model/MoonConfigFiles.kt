@@ -1,5 +1,6 @@
 package io.github.artptr.moonexplorer.model
 
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.util.containers.CollectionFactory
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator
@@ -29,7 +30,7 @@ class ConfigWatch(root: Path?, projectDir: Path?, val sources: List<ProjectSourc
      * The project directories of [sources] and all their parent directories in [root]. A source that is not a valid path on this computer
      * is not in the set. The VFS listener does one lookup for each structural event, not one comparison for each project.
      * The set uses the same case rule as [FileUtil.startsWith]. Thus the prefixes of the root and of the project directories use the same rule.
-     * The names of the configuration files, for example `moon.yml`, continue to use the case.
+     * The names of the configuration files, for example `moon.yml`, also use this rule. Refer to [MoonConfigFiles.isConfigChange].
      */
     internal val sourceDirs: Set<String> = CollectionFactory.createFilePathSet().also { set ->
         val r = this.root ?: return@also
@@ -71,12 +72,26 @@ object MoonConfigFiles {
     private fun configFileSuffixes(base: String) = MoonWorkspaceLocator.CONFIG_FILE_EXTENSIONS.map { "$base.$it" }
 
     /**
+     * True if the file system ignores the case of names, for example the default file systems of macOS and Windows.
+     * Then moon can read `Moon.yml` when it looks for `moon.yml`. [FileUtil.startsWith] uses the same rule for the directories.
+     */
+    private val IGNORE_CASE = !SystemInfo.isFileSystemCaseSensitive
+
+    /**
+     * Gives the item of [suffixes] at the end of [path], or null if no item agrees. If [ignoreCase] is true, the comparison ignores the case.
+     * The comparison makes no new object.
+     */
+    internal fun matchingSuffix(path: String, suffixes: List<String>, ignoreCase: Boolean = IGNORE_CASE): String? =
+        suffixes.firstOrNull { path.endsWith(it, ignoreCase) }
+
+    /**
      * Gives true if a change of [path] can change the output of `moon query projects`. [path] is a path of the VFS, with `/` as the separator.
      * For a move or a rename, call the function for the old path and for the new path.
      * A project directory or one of its parent directories applies. Thus the deletion of a project applies, also without an event for its `moon.yml`.
      * Set [structural] to false for a change of the content of a file. Such a change cannot make or delete a directory.
      * The function does not read files and makes no [Path]. It compares only strings. Thus you can call it in a VFS listener.
      * For a change of the content of a file that is not a configuration file, it makes no new object.
+     * The names of the configuration files and the directories use the same case rule as the file system.
      *
      * **NOTE:** If `git checkout` makes a new project directory, the VFS can send an event only for the directory, not for its `moon.yml`.
      * The function does not see the `moon.yml` file. A later change or a manual refresh corrects the tree.
@@ -87,7 +102,7 @@ object MoonConfigFiles {
         val dirs = watch.rootDirs ?: return false
         if (!FileUtil.startsWith(path, dirs.root)) return false
         if (FileUtil.startsWith(path, dirs.moonDir)) return !FileUtil.startsWith(path, dirs.moonCache)
-        if (PROJECT_FILE_SUFFIXES.any { path.endsWith(it) }) return true
+        if (matchingSuffix(path, PROJECT_FILE_SUFFIXES) != null) return true
         return structural && path in watch.sourceDirs
     }
 
@@ -97,7 +112,7 @@ object MoonConfigFiles {
      */
     private fun isWorkspaceFileForProject(path: String, projectDir: String?): Boolean {
         if (projectDir == null) return false
-        val suffix = WORKSPACE_FILE_SUFFIXES.firstOrNull { path.endsWith(it) } ?: return false
+        val suffix = matchingSuffix(path, WORKSPACE_FILE_SUFFIXES) ?: return false
         // For `/.moon/workspace.yml`, the substring is empty. For `C:/.moon/workspace.yml`, it is `C:`.
         val dir = path.substring(0, path.length - suffix.length).ifEmpty { "/" }
         return FileUtil.startsWith(projectDir, dir)

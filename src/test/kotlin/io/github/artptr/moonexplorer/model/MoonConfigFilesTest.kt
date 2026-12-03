@@ -1,6 +1,9 @@
 package io.github.artptr.moonexplorer.model
 
+import com.intellij.openapi.util.SystemInfo
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Path
@@ -142,5 +145,25 @@ class MoonConfigFilesTest {
         assertTrue(changedAtFsRoot("apps/web/moon.yml"))
         assertFalse(changedAtFsRoot(".moon/cache/states/x.json"))
         assertFalse(changedAtFsRoot("README.md"))
+    }
+
+    @Test
+    fun configFileNameWithADifferentCaseFollowsTheFileSystem() {
+        val ignoreCase = !SystemInfo.isFileSystemCaseSensitive
+        assertEquals(ignoreCase, changed("apps/web/Moon.yml"))
+        assertEquals(ignoreCase, changed("apps/new/MOON.YAML", structural = false))
+        val nested = ConfigWatch(root, root.resolve("apps/web"), watch.sources)
+        assertEquals(ignoreCase, changed("apps/web/.moon/Workspace.yml", data = nested))
+        assertEquals(ignoreCase, changed("apps/web/.MOON/workspace.yml", data = nested))
+    }
+
+    @Test
+    fun matchingSuffixIgnoresTheCaseOnlyIfNecessary() {
+        val suffixes = listOf("/moon.yml", "/moon.yaml")
+        assertEquals("/moon.yml", MoonConfigFiles.matchingSuffix("/r/a/Moon.yml", suffixes, ignoreCase = true))
+        assertEquals("/moon.yaml", MoonConfigFiles.matchingSuffix("/r/a/MOON.YAML", suffixes, ignoreCase = true))
+        assertNull(MoonConfigFiles.matchingSuffix("/r/a/Moon.yml", suffixes, ignoreCase = false))
+        assertEquals("/moon.yml", MoonConfigFiles.matchingSuffix("/r/a/moon.yml", suffixes, ignoreCase = false))
+        assertNull(MoonConfigFiles.matchingSuffix("/r/a/xMoon.yml", suffixes, ignoreCase = true))
     }
 }
