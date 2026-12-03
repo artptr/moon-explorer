@@ -15,6 +15,10 @@ import javax.swing.tree.DefaultMutableTreeNode
 /**
  * Makes the tree nodes for [tasks]. All nodes are in alphabetical order.
  *
+ * If [pinned] is not empty, the first node is a [PinnedNode] with a node for each pinned target, in the alphabetical sequence of the targets.
+ * The [PinnedNode] is above the category nodes. A pinned task also stays at its usual location in the tree.
+ * If [tasks] does not contain a pinned target, the [PinnedNode] contains an [UnavailableTaskNode] for it.
+ *
  * If [category] is not [TaskCategory.NONE], the top nodes are a node for each value of the category.
  * The projects without a value are in the last node, "(none)". The tree always shows a category node, also if it is the only category node.
  * A project with more than one value, for example with two tags, is in each node of its values. Thus the tree can show a task more than one time.
@@ -27,8 +31,10 @@ fun buildTaskTree(
     tasks: WorkspaceTasks,
     category: TaskCategory = TaskCategory.NONE,
     grouping: TaskGrouping = TaskGrouping.PROJECT,
+    pinned: List<String> = emptyList(),
 ): DefaultMutableTreeNode {
     val root = DefaultMutableTreeNode()
+    if (pinned.isNotEmpty()) root.add(pinnedNode(tasks, pinned))
     if (category == TaskCategory.NONE) {
         addGroups(root, tasks.projects, grouping)
     } else {
@@ -59,19 +65,55 @@ private fun addGroups(parent: DefaultMutableTreeNode, projects: List<MoonProject
     }
 }
 
+private fun pinnedNode(tasks: WorkspaceTasks, pinned: List<String>): PinnedNode {
+    val tasksByTarget = tasks.allTasks.associateBy { it.target }
+    return PinnedNode().apply {
+        pinned.distinct().sortedById { it }.forEach { target ->
+            add(tasksByTarget[target]?.let { TaskNode(it, showTarget = true) } ?: UnavailableTaskNode(target))
+        }
+    }
+}
+
 private fun projectNode(project: MoonProject) = ProjectNode(project).apply {
     project.tasks.forEach { add(TaskNode(it)) }
 }
 
 /**
  * A node of the task tree. [key] identifies the node in its sibling nodes after a refresh of the tree.
- * The renderer shows [icon] and [toString] with [attributes].
+ * The renderer shows [icon] and [toString] with [attributes]. If [tooltip] is not null, the tree shows it for the node.
  */
 sealed class TaskTreeNode(userObject: Any?, allowsChildren: Boolean = true) : DefaultMutableTreeNode(userObject, allowsChildren) {
     abstract val key: String
     abstract val icon: Icon
     open val attributes: SimpleTextAttributes get() = SimpleTextAttributes.REGULAR_ATTRIBUTES
+    open val tooltip: String? get() = null
 }
+
+/** The tree node at the top of the tree that contains the pinned tasks. */
+class PinnedNode : TaskTreeNode(null) {
+    override val key: String = KEY
+    override val icon: Icon get() = AllIcons.General.Pin
+    override fun toString(): String = MoonExplorerBundle.message("tasks.tree.pinned")
+
+    internal companion object {
+        const val KEY = "pinned"
+    }
+}
+
+/**
+ * A tree node in the [PinnedNode] for a pinned [target] that is not in the last tasks that the plugin loaded.
+ * The node shows the target in gray text. The user cannot run the task, but the user can unpin it.
+ * The node has the same key as a [TaskNode] of the target. Thus the tree keeps the selection when the task is available again.
+ */
+class UnavailableTaskNode(val target: String) : TaskTreeNode(target, false) {
+    override val key: String = taskKey(target)
+    override val icon: Icon get() = MoonIcons.Moon
+    override val attributes: SimpleTextAttributes get() = SimpleTextAttributes.GRAYED_ATTRIBUTES
+    override val tooltip: String get() = MoonExplorerBundle.message("tasks.tree.unavailable.tooltip")
+    override fun toString(): String = target
+}
+
+private fun taskKey(target: String) = "task:$target"
 
 /** A tree node for a project. [toString] gives the project ID. */
 class ProjectNode(val project: MoonProject) : TaskTreeNode(project) {
@@ -83,17 +125,25 @@ class ProjectNode(val project: MoonProject) : TaskTreeNode(project) {
 /**
  * A tree node for a task. [toString] gives [label], the name that the tree shows.
  * If [showProject] is true, the node shows the project ID, because the parent node gives the task name.
+ * If [showTarget] is true, the node shows the target, for example in the [PinnedNode].
  */
-class TaskNode(val task: MoonTask, val showProject: Boolean = false) : TaskTreeNode(task, false) {
-    override val key: String = "task:${task.target}"
-    override val icon: Icon get() = if (showProject) AllIcons.Nodes.Module else MoonIcons.Moon
+class TaskNode(val task: MoonTask, val showProject: Boolean = false, val showTarget: Boolean = false) : TaskTreeNode(task, false) {
+    override val key: String = taskKey(task.target)
+    override val icon: Icon get() = if (showProject && !showTarget) AllIcons.Nodes.Module else MoonIcons.Moon
     override fun toString(): String = label
 
     /** The ID of the project of the task. */
     val projectId: String = targetProjectId(task.target)
 
-    /** The name that the node shows. It is the project ID if the parent node gives the task name. If not, it is the task ID. */
-    val label: String = if (showProject) projectId else task.id
+    /**
+     * The name that the node shows. It is the target if [showTarget] is true. It is the project ID if the parent node gives the task name.
+     * If not, it is the task ID.
+     */
+    val label: String = when {
+        showTarget -> task.target
+        showProject -> projectId
+        else -> task.id
+    }
 }
 
 /** A tree node for a task name. It contains the tasks with this name in all projects. */
@@ -156,8 +206,10 @@ class TaskTreeCellRenderer : ColoredTreeCellRenderer() {
         row: Int,
         hasFocus: Boolean,
     ) {
+        toolTipText = null
         if (value is TaskTreeNode) {
             icon = value.icon
+            toolTipText = value.tooltip
             append(value.toString(), value.attributes)
             (value as? TaskNode)?.task?.let(::appendTaskDescription)
         } else {

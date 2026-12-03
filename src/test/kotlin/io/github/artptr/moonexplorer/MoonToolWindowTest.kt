@@ -47,6 +47,9 @@ class MoonToolWindowTest : BasePlatformTestCase() {
                 "MoonExplorer.EditTaskSettings",
                 // The separator has no ID.
                 null,
+                "MoonExplorer.PinTask",
+                "MoonExplorer.UnpinTask",
+                null,
                 "MoonExplorer.JumpToSource",
             ),
             ids,

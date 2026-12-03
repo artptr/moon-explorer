@@ -179,4 +179,66 @@ class TaskTreeModelTest : BasePlatformTestCase() {
     fun testIdOrderIgnoresCaseAndIsStable() {
         assertEquals(listOf("alpha", "Beta", "beta", "zeta"), listOf("zeta", "beta", "alpha", "Beta").sortedWith(ID_ORDER))
     }
+
+    private val pinned = listOf("web:build", "missing:task", "api:audit", "web:build")
+
+    fun testNoPinnedNodeWithoutPinnedTasks() {
+        assertTrue(root.childNodes().none { it is PinnedNode })
+    }
+
+    fun testPinnedNodeIsFirstInEachGroupMode() {
+        for (category in TaskCategory.entries) {
+            for (grouping in TaskGrouping.entries) {
+                val tree = buildTaskTree(tasks, category, grouping, pinned)
+                val top = tree.childNodes()
+                assertTrue("$category, $grouping", top.first() is PinnedNode)
+                assertEquals("$category, $grouping", 1, top.count { it is PinnedNode })
+                if (category != TaskCategory.NONE) assertTrue(top.drop(1).all { it is CategoryNode })
+            }
+        }
+    }
+
+    fun testPinnedNodeShowsEachTargetOnceInAlphabeticalOrder() {
+        val pinnedNode = buildTaskTree(tasks, pinned = pinned).childNodes().first()
+        assertEquals("Pinned", pinnedNode.toString())
+        assertEquals(listOf("api:audit", "missing:task", "web:build"), pinnedNode.childNodes().map { it.toString() })
+        assertTrue(pinnedNode.childNodes().all { it.isLeaf })
+    }
+
+    fun testPinnedTaskShowsTheTargetAndTheDescription() {
+        val node = buildTaskTree(tasks, pinned = listOf("web:build")).childNodes().first().childNodes().single() as TaskNode
+        val fragments = render(node)
+        assertEquals("web:build", fragments[0].first)
+        assertEquals("Make the production bundle.", fragments[1].first.trim())
+        assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, fragments[1].second)
+        assertEquals("task:web:build", node.key)
+    }
+
+    fun testPinnedTaskStaysAtItsUsualLocation() {
+        val tree = buildTaskTree(tasks, pinned = listOf("web:build"))
+        val web = tree.childNodes().single { (it as? ProjectNode)?.project?.id == "web" }
+        val build = web.childNodes().single { (it as TaskNode).task.id == "build" } as TaskNode
+        assertEquals("build", build.toString())
+        assertFalse(build.showTarget)
+    }
+
+    fun testPinnedTaskThatIsNotInTheWorkspaceIsUnavailable() {
+        val node = buildTaskTree(tasks, pinned = listOf("missing:task")).childNodes().first().childNodes().single()
+        assertTrue(node is UnavailableTaskNode)
+        node as UnavailableTaskNode
+        assertEquals("task:missing:task", node.key)
+        assertEquals(listOf("missing:task" to SimpleTextAttributes.GRAYED_ATTRIBUTES), render(node))
+        assertEquals(MoonExplorerBundle.message("tasks.tree.unavailable.tooltip"), rendererTooltip(node))
+        assertEquals("missing:task", searchText(node))
+    }
+
+    fun testAvailableTaskNodeHasNoTooltip() {
+        assertNull(rendererTooltip(task("web", "build")))
+    }
+
+    private fun rendererTooltip(node: DefaultMutableTreeNode): String? {
+        val renderer = TaskTreeCellRenderer()
+        renderer.getTreeCellRendererComponent(Tree(), node, false, false, true, 0, false)
+        return renderer.toolTipText
+    }
 }

@@ -36,6 +36,7 @@ import java.awt.CardLayout
 import java.awt.event.MouseEvent
 import java.nio.file.Path
 import javax.swing.JPanel
+import javax.swing.ToolTipManager
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
@@ -47,6 +48,8 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         isRootVisible = false
         showsRootHandles = true
         cellRenderer = TaskTreeCellRenderer()
+        // The renderer sets the tooltip of a node that is not available. The tree shows the tooltip only if ToolTipManager registers the tree.
+        ToolTipManager.sharedInstance().registerComponent(this)
     }
 
     /**
@@ -220,6 +223,34 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         return nodes.flatMap(::childTasks).distinct().sortedById { targetProjectId(it.target) }.takeIf { it.isNotEmpty() }
     }
 
+    /**
+     * Gives the targets of the selected task nodes, in the sequence of the tree. The pin actions use them.
+     * The list contains the targets of the pinned tasks that are not available. Each target is in the list one time.
+     * The value is null if there is no selection, or if a selected node is not a task node.
+     */
+    internal fun selectedTaskTargets(): List<String>? {
+        val paths = tree.selectionPaths?.sortedBy(tree::getRowForPath) ?: return null
+        return paths.map {
+            when (val node = it.lastPathComponent) {
+                is TaskNode -> node.task.target
+                is UnavailableTaskNode -> node.target
+                else -> return null
+            }
+        }.distinct()
+    }
+
+    /** Pins the tasks [targets] and shows the tree again. Call this function on the EDT. */
+    internal fun pin(targets: List<String>) {
+        settings.pin(targets)
+        showTreeAgain()
+    }
+
+    /** Unpins the tasks [targets] and shows the tree again. Call this function on the EDT. */
+    internal fun unpin(targets: List<String>) {
+        settings.unpin(targets)
+        showTreeAgain()
+    }
+
     private fun childTasks(node: TaskNameNode): List<MoonTask> = node.children().toList().filterIsInstance<TaskNode>().map { it.task }
 
     override fun uiDataSnapshot(sink: DataSink) {
@@ -228,6 +259,7 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         sink[SELECTED_TASKS] = selectedTasks()
         sink[SELECTED_TASK_NAME_TASKS] = selectedTaskNameTasks()
         sink[SELECTED_PROJECT] = selectedProject()
+        sink[SELECTED_TASK_TARGETS] = selectedTaskTargets()
         sink[SHOWN_TASKS] = shown
         sink[TASKS_PANEL] = this
     }
@@ -292,8 +324,12 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         // thus a change of a description does not collapse a node.
         val expanded = TreeUtil.collectExpandedObjects(tree, ::keyPath).toSet()
         val selectedKeys = tree.selectionPaths.orEmpty().map(::keyPath).toSet()
+        val hadPinnedNode = pinnedPath() != null
 
-        (tree.model as DefaultTreeModel).setRoot(buildTaskTree(tasks, category, mainGroup))
+        (tree.model as DefaultTreeModel).setRoot(buildTaskTree(tasks, category, mainGroup, settings.pinnedTargets))
+
+        // The tree opens the Pinned node when the tree shows it for the first time. After that, the tree keeps the node open or closed.
+        if (!hadPinnedNode) pinnedPath()?.let(tree::expandPath)
 
         // The tree can have many nodes, for example with the category Tag. Thus examine only the nodes on the way to the old
         // expanded nodes and the old selected nodes. The key paths of the expanded nodes already contain the key paths of their parent nodes.
@@ -310,7 +346,10 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
             val oldTopKeys = selectedKeys.filter { it.size > 1 }.groupBy({ it.last() }, { it.first() })
             // The keys of the category nodes that contain a selected item.
             val selectedCategories = kept.values.mapNotNullTo(HashSet(), ::categoryKey)
-            val candidates = pathsOf { it.key in missing && it !is TaskNameNode }.groupBy { (it.lastPathComponent as TaskTreeNode).key }
+            // A selected task does not move into the Pinned node. The Pinned node keeps its own selected nodes, because its key path does not change.
+            val candidates = pathsOf { it.key in missing && it !is TaskNameNode }
+                .filter { it.getPathComponent(1) !is PinnedNode }
+                .groupBy { (it.lastPathComponent as TaskTreeNode).key }
             // The first node of a project is before the first node of its tasks. Thus a task goes to the category node of its project.
             for ((key, paths) in candidates) {
                 val topKeys = oldTopKeys[key].orEmpty()
@@ -342,6 +381,13 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         }
         visit(TreePath(root), emptyList())
         return result
+    }
+
+    /** Gives the path of the Pinned node, or null if the tree has no Pinned node. The Pinned node is always the first node. */
+    private fun pinnedPath(): TreePath? {
+        val root = tree.model.root as? DefaultMutableTreeNode ?: return null
+        val first = root.takeIf { it.childCount > 0 }?.getChildAt(0) as? PinnedNode ?: return null
+        return TreePath(arrayOf(root, first))
     }
 
     /** Gives the paths of the nodes for which [match] gives true, in the sequence of the tree. The function examines all nodes. */

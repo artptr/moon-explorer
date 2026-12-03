@@ -64,6 +64,7 @@ That's it. There's nothing to configure when moon is an npm dev dependency, a pr
 The **Moon** tool window shows the projects that have tasks, with their runnable tasks, as a tree.
 
 - **Group the tree the way you think.** Group by project, or by task name to see every project that has a `lint` or a `build` task. Add an outer category by `stack`, `layer`, or tag to split frontend from backend, apps from libraries.
+- **Pin the tasks you run every day.** Right-click one or more tasks and choose **Pin Task**. They show up in a **Pinned** node at the top of the tree in every grouping, and stay in their usual place too. Pins are personal (stored in the IDE workspace file). If a pinned task disappears from the workspace, for example after switching to an older branch, it stays pinned and grayed out until it comes back or you unpin it.
 - **Type to search.** Select the tree and start typing to match task IDs, project IDs, and task descriptions.
 - **Select Opened File** finds the project of the file in the editor, nested projects included. It's available when a local file is open and the tree is grouped by project.
 - **Jump to Source** (F4 or Cmd+Down) opens the `moon.yml` of a project, or the exact line where a task is declared, including tasks inherited from `.moon/tasks/`.
@@ -190,7 +191,7 @@ Some features live in the IDE itself rather than in the plugin.
 | Type icon for each task | Not available |
 | Task command shown in the tree | The tree shows the task description. Press **Jump to Source** (F4 or Cmd+Down) to see the task in its configuration file. |
 | Internal tasks hidden from the tree | Hidden too |
-| `moon.hideTasks` setting | Not available |
+| `moon.hideTasks` setting | Not available. Pin the tasks you use instead (**Pin Task** in the context menu of a task). |
 | Run a task from the tree | Double-click the task. It runs as a regular IDE run configuration. |
 | Run a target you type, like `web:build` | Type `moon run web:build` in **Run Anything** (double Ctrl), with target completion. Or find the task in **Search Everywhere** (double Shift). |
 | Run `moon check` for a project | Type `moon check <project>` in **Run Anything** |

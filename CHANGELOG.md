@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- You can pin tasks. To pin tasks, right-click one or more tasks in the **Moon** tool window. Then click **Pin Task**. The tree shows the pinned tasks in the node **Pinned** at the top, above the category nodes, in all group modes. The node shows the target and the description of each task, in alphabetical sequence. A pinned task also stays at its usual location. To remove a task from the node, click **Unpin Task**.
+- The plugin keeps the pinned tasks in the workspace file of the IDE project. Thus other users do not see them. If moon does not report a pinned task, the plugin does not remove it. The node shows the target in gray text, and you cannot run the task. When moon reports the task again, you can run it again.
+
 ### Fixed
 
 - The plugin operates with moon 2.0.0 and later versions. Before this change, the hints in the moon configuration files did not show the task dependents with moon 2.0 and 2.1.

@@ -4,6 +4,7 @@ import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
+import com.intellij.openapi.components.service
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import io.github.artptr.moonexplorer.MoonExplorerBundle
@@ -11,6 +12,7 @@ import io.github.artptr.moonexplorer.model.MoonProject
 import io.github.artptr.moonexplorer.model.MoonTask
 import io.github.artptr.moonexplorer.model.TasksState
 import io.github.artptr.moonexplorer.run.MoonTaskRunner
+import io.github.artptr.moonexplorer.settings.MoonSettings
 
 /**
  * The task that the user selected in the tree of the Moon tool window. The value is null if the selection is not one task.
@@ -44,6 +46,13 @@ val SELECTED_PROJECT: DataKey<MoonProject> = DataKey.create("MoonExplorer.Select
  * During a load, the tree shows the old tasks. Thus the value is the state of the old tasks.
  */
 val SHOWN_TASKS: DataKey<TasksState.Loaded> = DataKey.create("MoonExplorer.ShownTasks")
+
+/**
+ * The targets of the task nodes that the user selected in the tree of the Moon tool window, in the sequence of the tree.
+ * The list also contains the targets of the pinned tasks that are not available. Each target is in the list one time.
+ * The value is null if there is no selection, or if a selected node is not a task node.
+ */
+val SELECTED_TASK_TARGETS: DataKey<List<String>> = DataKey.create("MoonExplorer.SelectedTaskTargets")
 
 /** The base of the actions for the selection in the tree. The action is visible only if [key] has a value. */
 abstract class SelectedDataAction<T : Any>(private val key: DataKey<T>) : DumbAwareAction() {
@@ -159,3 +168,37 @@ class RunTargetsAction(text: String, internal val targets: List<String>, interna
         run(project, targets, affected)
     }
 }
+
+/**
+ * The base of the actions that pin and unpin the selected tasks. Refer to [SELECTED_TASK_TARGETS].
+ * If [pin] is true, the action is visible only if a selected task is not pinned. If [pin] is false, the action is visible only if a selected task is pinned.
+ * The user can select more than one task. Thus the context menu can show the two actions at the same time.
+ */
+abstract class PinTaskActionBase(private val pin: Boolean) : DumbAwareAction() {
+
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+    override fun update(e: AnActionEvent) {
+        e.presentation.isEnabledAndVisible = applicableTargets(e) != null
+    }
+
+    override fun actionPerformed(e: AnActionEvent) {
+        val targets = applicableTargets(e) ?: return
+        val panel = e.getData(TASKS_PANEL) ?: return
+        if (pin) panel.pin(targets) else panel.unpin(targets)
+    }
+
+    /** Gives the selected targets that the action changes, or null if the action does not change a target. */
+    private fun applicableTargets(e: AnActionEvent): List<String>? {
+        val project = e.project ?: return null
+        if (e.getData(TASKS_PANEL) == null) return null
+        val settings = project.service<MoonSettings>()
+        return e.getData(SELECTED_TASK_TARGETS)?.filter { settings.isPinned(it) != pin }?.takeIf { it.isNotEmpty() }
+    }
+}
+
+/** Pins the selected tasks. The tree shows the pinned tasks in the Pinned node at the top. */
+class PinTaskAction : PinTaskActionBase(pin = true)
+
+/** Unpins the selected tasks. */
+class UnpinTaskAction : PinTaskActionBase(pin = false)

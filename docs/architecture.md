@@ -49,6 +49,7 @@ The `run` package contains the run configuration for moon tasks. The configurati
 | Index of the task inheritance and of the targets of the task keys, one index for each load. The run icons and the hints use the same index. The index does not use the task graph. When the hints show the merge strategies or the dependents, the plugin reads them from the task graph. If the task graph is not available, the merge strategies come from `moon query projects` | `model.InheritanceIndex` | None |
 | Structure of a configuration file, without the format of the file. A converter for each format makes it. Refer to ADR 0005 | `config.ConfigSyntax`, `config.ConfigConverter`, `yaml.YamlConfigConverter` | `plugin.xml` (extension point `configConverter`), `moon-explorer-yaml.xml` |
 | Category (`TaskCategory`) and main group (`TaskGrouping`) of the tree, and the action group `MoonExplorer.GroupBy` | `ui.CategoryNoneAction`, `ui.CategoryStackAction`, `ui.CategoryLayerAction`, `ui.CategoryTagAction`, `ui.GroupByProjectAction`, `ui.GroupByTaskNameAction` | `plugin.xml` |
+| Pinned tasks: the node **Pinned** at the top of the tree, and the actions **Pin Task** and **Unpin Task** in the group `MoonExplorer.TaskPopup`. `settings.MoonSettings` keeps the targets in the workspace file | `ui.PinnedNode`, `ui.UnavailableTaskNode`, `ui.PinTaskAction`, `ui.UnpinTaskAction` | `plugin.xml` |
 | Find the workspace root | `cli.MoonWorkspaceLocator` | None |
 | Find the `moon` executable | `cli.MoonExecutableLocator`, `settings.MoonExecutableService` | None (light service) |
 | Settings of the IDE project | `settings.MoonSettings` | None (light service) |
@@ -107,6 +108,15 @@ After a change of the category, the main group, or the tags of a project, the tr
 3. The node is in the visible area of the tree.
 4. The tree shows the node when you scroll. All parent nodes of the node are open.
 5. The node is the first node of the item.
+
+The user can pin tasks. If the user has pinned tasks, the tree shows the node **Pinned** at the top, above the category nodes. The node is the same in all group modes:
+
+- The node shows the pinned tasks in the alphabetical sequence of their targets. Each task node shows the target and the description.
+- A pinned task also stays at its usual location in the tree.
+- The settings keep the targets in the sequence in which the user pinned them. Thus a later version can let the user set the sequence.
+- If the last loaded tasks do not contain a pinned target, the node of the target shows the target in gray text. The user cannot run the task, but the user can unpin it. The plugin does not remove the target. If a refresh fails, the tree keeps the last tasks. Thus the target stays available.
+- The tree opens the node **Pinned** when the tree shows it for the first time. After that, the tree keeps the node open or closed.
+- A change of the group mode does not move a selected task into the node **Pinned**. A selected node in the node **Pinned** stays selected.
 
 **Select Opened File** uses these rules for the project node:
 
