@@ -81,4 +81,55 @@ class MoonSettingsTest : BasePlatformTestCase() {
             assertNull("Text <$text>", MoonSettings.parseTimeoutSeconds(text))
         }
     }
+
+    fun testPinKeepsThePinSequenceAndEachTargetOnce() {
+        val settings = MoonSettings()
+        settings.pin(listOf("web:build", "api:audit"))
+        settings.pin(listOf("api:audit", "db:lint", "db:lint"))
+        assertEquals(listOf("web:build", "api:audit", "db:lint"), settings.pinnedTargets)
+        assertTrue(settings.isPinned("api:audit"))
+        assertFalse(settings.isPinned("ui:build"))
+    }
+
+    fun testPinnedTargetsRemoveTheDuplicatesOfAChangedWorkspaceFile() {
+        val settings = load(
+            """<component name="MoonExplorerSettings"><option name="pinnedTargets"><list>""" +
+                """<option value="web:build" /><option value="api:audit" /><option value="web:build" /></list></option></component>""",
+        )
+        assertEquals(listOf("web:build", "api:audit"), settings.pinnedTargets)
+        settings.unpin(listOf("web:build"))
+        assertEquals("Unpin removes all copies", listOf("api:audit"), settings.pinnedTargets)
+    }
+
+    fun testPinnedTargetsAreACopy() {
+        val settings = MoonSettings()
+        settings.pin(listOf("web:build"))
+        assertNotSame(settings.state.pinnedTargets, settings.pinnedTargets)
+    }
+
+    fun testUnpinRemovesOnlyTheTargets() {
+        val settings = MoonSettings()
+        settings.pin(listOf("web:build", "api:audit", "db:lint"))
+        settings.unpin(listOf("api:audit", "ui:build"))
+        assertEquals(listOf("web:build", "db:lint"), settings.pinnedTargets)
+    }
+
+    fun testPinChangesTheModificationCount() {
+        val settings = MoonSettings()
+        val before = settings.stateModificationCount
+        settings.pin(listOf("web:build"))
+        val afterPin = settings.stateModificationCount
+        assertTrue(afterPin > before)
+        settings.pin(listOf("web:build"))
+        assertEquals(afterPin, settings.stateModificationCount)
+        settings.unpin(listOf("web:build"))
+        assertTrue(settings.stateModificationCount > afterPin)
+    }
+
+    fun testPinnedTargetsAreKeptAfterSaveAndLoad() {
+        val settings = MoonSettings()
+        settings.pin(listOf("web:build", "api:audit"))
+        val loaded = load(JDOMUtil.write(XmlSerializer.serialize(settings.state)))
+        assertEquals(listOf("web:build", "api:audit"), loaded.pinnedTargets)
+    }
 }

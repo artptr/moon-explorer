@@ -56,7 +56,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         val lint = byName.childNodes().single { (it as TaskNameNode).name == "lint" }
         val children = lint.childNodes().map { it as TaskNode }
         assertEquals(listOf("admin", "api", "db", "icons", "scripts", "ui", "utils", "web", "worker"), children.map { it.projectId })
-        assertTrue(children.all { it.task.id == "lint" && it.showProject && it.isLeaf })
+        assertTrue(children.all { it.task.id == "lint" && it.shows == TaskLabel.PROJECT_ID && it.isLeaf })
         val audit = byName.childNodes().single { (it as TaskNameNode).name == "audit" }
         assertEquals(listOf("api", "db", "worker"), audit.childNodes().map { (it as TaskNode).projectId })
     }
@@ -90,7 +90,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(listOf("backend", "frontend", none), tree.childNames())
         assertEquals(listOf("audit", "build", "check", "format", "lint", "migrate", "start", "test", "unit"), tree.child("backend").childNames())
         assertEquals(listOf("api", "db", "worker"), tree.child("backend", "audit").childNames())
-        assertTrue(tree.child("backend", "audit").childNodes().all { it is TaskNode && it.showProject && it.isLeaf })
+        assertTrue(tree.child("backend", "audit").childNodes().all { it is TaskNode && it.shows == TaskLabel.PROJECT_ID && it.isLeaf })
         assertEquals(listOf("changelog", "lint"), tree.child(none).childNames())
     }
 
@@ -132,7 +132,7 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(listOf("internal", "node", "public", "react", "shared", none), tree.childNames())
         assertEquals(listOf("admin", "ui", "web"), tree.child("react", "build").childNames())
         assertEquals(listOf("api", "db", "worker"), tree.child("node", "audit").childNames())
-        assertTrue(tree.child("react", "build").childNodes().all { it is TaskNode && it.showProject && it.isLeaf })
+        assertTrue(tree.child("react", "build").childNodes().all { it is TaskNode && it.shows == TaskLabel.PROJECT_ID && it.isLeaf })
     }
 
     fun testNoneNodeIsLastAndGray() {
@@ -159,10 +159,13 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         assertEquals(categories.size, noneKeys.toSet().size)
     }
 
+    /** Gives the renderer after it rendered [node]. */
+    private fun rendered(node: DefaultMutableTreeNode) = TaskTreeCellRenderer().apply {
+        getTreeCellRendererComponent(Tree(), node, false, false, true, 0, false)
+    }
+
     private fun render(node: DefaultMutableTreeNode): List<Pair<String, SimpleTextAttributes>> {
-        val renderer = TaskTreeCellRenderer()
-        renderer.getTreeCellRendererComponent(Tree(), node, false, false, true, 0, false)
-        val iterator = renderer.iterator()
+        val iterator = rendered(node).iterator()
         val fragments = mutableListOf<Pair<String, SimpleTextAttributes>>()
         while (iterator.hasNext()) {
             val text = iterator.next()
@@ -179,4 +182,62 @@ class TaskTreeModelTest : BasePlatformTestCase() {
     fun testIdOrderIgnoresCaseAndIsStable() {
         assertEquals(listOf("alpha", "Beta", "beta", "zeta"), listOf("zeta", "beta", "alpha", "Beta").sortedWith(ID_ORDER))
     }
+
+    private val pinned = listOf("web:build", "missing:task", "api:audit")
+
+    fun testNoPinnedNodeWithoutPinnedTasks() {
+        assertTrue(root.childNodes().none { it is PinnedNode })
+    }
+
+    fun testPinnedNodeIsFirstInEachGroupMode() {
+        for (category in TaskCategory.entries) {
+            for (grouping in TaskGrouping.entries) {
+                val tree = buildTaskTree(tasks, category, grouping, pinned)
+                val top = tree.childNodes()
+                assertTrue("$category, $grouping", top.first() is PinnedNode)
+                assertEquals("$category, $grouping", 1, top.count { it is PinnedNode })
+                if (category != TaskCategory.NONE) assertTrue(top.drop(1).all { it is CategoryNode })
+            }
+        }
+    }
+
+    fun testPinnedNodeShowsTheTargetsInAlphabeticalOrder() {
+        val pinnedNode = buildTaskTree(tasks, pinned = pinned).childNodes().first()
+        assertEquals("Pinned", pinnedNode.toString())
+        assertEquals(listOf("api:audit", "missing:task", "web:build"), pinnedNode.childNodes().map { it.toString() })
+        assertTrue(pinnedNode.childNodes().all { it.isLeaf })
+    }
+
+    fun testPinnedTaskShowsTheTargetAndTheDescription() {
+        val node = buildTaskTree(tasks, pinned = listOf("web:build")).childNodes().first().childNodes().single() as TaskNode
+        val fragments = render(node)
+        assertEquals("web:build", fragments[0].first)
+        assertEquals("Make the production bundle.", fragments[1].first.trim())
+        assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, fragments[1].second)
+        assertEquals("task:web:build", node.key)
+    }
+
+    fun testPinnedTaskStaysAtItsUsualLocation() {
+        val tree = buildTaskTree(tasks, pinned = listOf("web:build"))
+        val web = tree.childNodes().single { (it as? ProjectNode)?.project?.id == "web" }
+        val build = web.childNodes().single { (it as TaskNode).task.id == "build" } as TaskNode
+        assertEquals("build", build.toString())
+        assertEquals(TaskLabel.TASK_ID, build.shows)
+    }
+
+    fun testPinnedTaskThatIsNotInTheWorkspaceIsUnavailable() {
+        val node = buildTaskTree(tasks, pinned = listOf("missing:task")).childNodes().first().childNodes().single()
+        assertTrue(node is UnavailableTaskNode)
+        node as UnavailableTaskNode
+        assertEquals("task:missing:task", node.key)
+        assertEquals(listOf("missing:task" to SimpleTextAttributes.GRAYED_ATTRIBUTES), render(node))
+        assertEquals(MoonExplorerBundle.message("tasks.tree.unavailable.tooltip"), rendererTooltip(node))
+        assertEquals("missing:task", searchText(node))
+    }
+
+    fun testAvailableTaskNodeHasNoTooltip() {
+        assertNull(rendererTooltip(task("web", "build")))
+    }
+
+    private fun rendererTooltip(node: DefaultMutableTreeNode): String? = rendered(node).toolTipText
 }

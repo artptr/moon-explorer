@@ -145,6 +145,12 @@
             <action id="MoonExplorer.EditTaskSettings"
                     class="io.github.artptr.moonexplorer.ui.EditTaskSettingsAction"/>
             <separator/>
+            <action id="MoonExplorer.PinTask"
+                    class="io.github.artptr.moonexplorer.ui.PinTaskAction"
+                    icon="AllIcons.General.Pin"/>
+            <action id="MoonExplorer.UnpinTask"
+                    class="io.github.artptr.moonexplorer.ui.UnpinTaskAction"/>
+            <separator/>
             <action id="MoonExplorer.JumpToSource"
                     class="io.github.artptr.moonexplorer.ui.JumpToSourceAction"
                     icon="AllIcons.Actions.EditSource"

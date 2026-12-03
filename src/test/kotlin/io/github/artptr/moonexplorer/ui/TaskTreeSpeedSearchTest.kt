@@ -128,7 +128,7 @@ class TaskTreeSpeedSearchTest : MoonTasksPanelTestCase() {
     fun testSearchTextContainsTheTargetAndTheDescription() {
         val build = TaskNode(tasks.projects.single { it.id == "web" }.tasks.single { it.id == "build" })
         assertEquals("web:build  Make the production bundle.", searchText(build))
-        assertEquals("web:build  Make the production bundle.", searchText(TaskNode(build.task, showProject = true)))
+        assertEquals("web:build  Make the production bundle.", searchText(TaskNode(build.task, TaskLabel.PROJECT_ID)))
     }
 
     fun testSearchTextOfOtherNodesIsTheShownText() {
@@ -152,6 +152,6 @@ class TaskTreeSpeedSearchTest : MoonTasksPanelTestCase() {
     fun testTaskNodeTextIsTheShownName() {
         val build = TaskNode(tasks.projects.single { it.id == "web" }.tasks.single { it.id == "build" })
         assertEquals("build", build.toString())
-        assertEquals("web", TaskNode(build.task, showProject = true).toString())
+        assertEquals("web", TaskNode(build.task, TaskLabel.PROJECT_ID).toString())
     }
 }

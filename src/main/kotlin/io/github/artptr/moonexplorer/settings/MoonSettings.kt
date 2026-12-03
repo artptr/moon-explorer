@@ -18,6 +18,9 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
         var mainGroup by enum(TaskGrouping.PROJECT)
         var timeoutSeconds by property(DEFAULT_TIMEOUT_SECONDS)
 
+        /** The targets of the pinned tasks, in the sequence in which the user pinned them. Refer to [MoonSettings.pinnedTargets]. */
+        var pinnedTargets by list<String>()
+
         /**
          * The group mode of version 0.1.0: `PROJECT`, `TASK_NAME`, or `STACK`. [loadState] changes it to [taskCategory] and [mainGroup].
          * The value is text, thus the plugin can read the old value `STACK`.
@@ -55,6 +58,33 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
         set(value) {
             state.mainGroup = value
         }
+
+    /**
+     * The targets of the pinned tasks, in the sequence in which the user pinned them. Each target is in the list one time.
+     * The tree shows the pinned tasks in alphabetical sequence. The plugin keeps the pin sequence, thus a later version can let the user set the sequence.
+     * The plugin does not remove a target that is not in the output of moon. Refer to issue #75.
+     * The value is a copy. A person can change the workspace file manually, thus the getter removes the duplicates.
+     */
+    val pinnedTargets: List<String>
+        get() = state.pinnedTargets.distinct()
+
+    /** Gives true if the user pinned the task [target]. */
+    fun isPinned(target: String): Boolean = target in state.pinnedTargets
+
+    /** Adds the targets in [targets] that are not pinned to the end of [pinnedTargets], in the sequence of [targets]. */
+    fun pin(targets: List<String>) {
+        val added = targets.distinct().filterNot(::isPinned)
+        if (added.isEmpty()) return
+        // Set a new list. The setter of the property changes the modification count. Thus the IDE saves the change.
+        state.pinnedTargets = (state.pinnedTargets + added).toMutableList()
+    }
+
+    /** Removes [targets] from [pinnedTargets]. */
+    fun unpin(targets: Collection<String>) {
+        val removed = targets.toSet()
+        val kept = state.pinnedTargets.filterNot { it in removed }
+        if (kept.size != state.pinnedTargets.size) state.pinnedTargets = kept.toMutableList()
+    }
 
     /**
      * The time limit to load the tasks, in seconds. After this time, the plugin stops `moon query projects`.
