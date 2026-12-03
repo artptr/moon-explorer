@@ -11,6 +11,12 @@ import kotlinx.coroutines.CoroutineScope
 import java.nio.file.Path
 
 /**
+ * The workspace root and the `moon` executable of a successful load. [workspaceRoot] is absolute and normalized.
+ * [settingsPath] is the path from the settings that the search for [executable] used.
+ */
+data class MoonLocation(val workspaceRoot: Path, val executable: Path, val settingsPath: String)
+
+/**
  * Finds the `moon` executable for the IDE project. All moon commands of the plugin use this executable.
  * [scope] is the coroutine scope of the service. The settings page uses it to find moon on a background thread.
  */
@@ -18,7 +24,30 @@ import java.nio.file.Path
 class MoonExecutableService(private val project: Project, val scope: CoroutineScope) {
 
     /** The path to moon from the plugin settings. An empty value tells the plugin to find moon automatically. */
-    private val settingsPath: String get() = project.service<MoonSettings>().executablePath
+    internal val settingsPath: String get() = project.service<MoonSettings>().executablePath
+
+    /** The location of the last successful load, or null. Refer to [lastLoad]. */
+    @Volatile
+    private var lastLoadLocation: MoonLocation? = null
+
+    /**
+     * Gives the workspace root and the executable of the last successful load. The runs use these values.
+     * Thus a run uses the same workspace as the tree, and the plugin does not find moon again for each run.
+     * Gives null if no load is complete, or if the path in the settings changed after the load. Then the caller finds the values again.
+     */
+    fun lastLoad(): MoonLocation? = lastLoadLocation?.takeIf { it.settingsPath == settingsPath }
+
+    /** Sets the value of [lastLoad]. [MoonTasksService][io.github.artptr.moonexplorer.model.MoonTasksService] calls this function after each load. */
+    internal fun setLastLoad(location: MoonLocation?) {
+        lastLoadLocation = location
+    }
+
+    /**
+     * Gives the executable for the workspace [root]. If [root] is the root of [lastLoad], the function gives the executable of [lastLoad].
+     * If not, it finds moon again. Call this function on a background thread.
+     */
+    fun executableFor(root: Path): MoonExecutableSearch =
+        lastLoad()?.takeIf { it.workspaceRoot == root }?.let { MoonExecutableSearch(it.executable, emptyList()) } ?: findInWorkspace(root)
 
     /**
      * Finds moon with [settingsPath] and the workspace root of the IDE project. The settings page gives the text of its field.
