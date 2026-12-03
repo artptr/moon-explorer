@@ -284,9 +284,13 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         }
     }
 
-    /** Shows the tasks of [state]. [previous] is the loaded state that the tree showed before this call, or null. */
+    /**
+     * Shows the tasks of [state]. [previous] is the loaded state that the tree showed before this call, or null.
+     * If the workspace has no tasks, the panel shows a message. If the user has pinned tasks, the panel shows the tree with only the Pinned node.
+     * Thus the user can unpin the tasks.
+     */
     private fun showLoaded(state: TasksState.Loaded, previous: TasksState.Loaded?) {
-        if (state.tasks.projects.isEmpty()) {
+        if (state.tasks.projects.isEmpty() && settings.pinnedTargets.isEmpty()) {
             showMessage(MoonExplorerBundle.message("tasks.message.noTasks"))
             return
         }
@@ -314,9 +318,12 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         showTreeAgain()
     }
 
-    /** Shows the tree again for the current main group and category. */
+    /**
+     * Shows the last loaded tasks again for the current main group, category, and pinned tasks.
+     * If the workspace has no tasks, the panel shows the message or the Pinned node. Refer to [showLoaded].
+     */
     private fun showTreeAgain() {
-        shown?.tasks?.let(::showTree)
+        state.lastLoaded?.let { showLoaded(it, previous = null) }
     }
 
     private fun showTree(tasks: WorkspaceTasks) {

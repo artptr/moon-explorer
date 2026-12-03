@@ -6,6 +6,7 @@ import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.components.service
 import com.intellij.testFramework.TestActionEvent
+import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.model.*
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.testData.TestData
@@ -209,5 +210,25 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
         panel.tree.selectionPath = pinnedChildPath("web:build")
         panel.changeMainGroup(TaskGrouping.TASK_NAME)
         assertTrue(panel.tree.selectionPath!!.parentPath.lastPathComponent is PinnedNode)
+    }
+
+    fun testPinnedTasksShowWhenTheWorkspaceHasNoTasks() {
+        settings.pin(listOf("web:build"))
+        panel.render(TestData.loadedState(WorkspaceTasks(emptyList())))
+        assertEquals(MoonTasksPanel.TREE_CARD, panel.visibleCard)
+        assertEquals(listOf(pinnedPath()), panel.allPaths().filter { it.lastPathComponent !is UnavailableTaskNode })
+        assertTrue(pinnedChildPath("web:build").lastPathComponent is UnavailableTaskNode)
+        assertFalse("The workspace has no project nodes", panel.canSelectProject())
+
+        panel.tree.selectionPath = pinnedChildPath("web:build")
+        perform("MoonExplorer.UnpinTask")
+        assertEquals(MoonTasksPanel.MESSAGE_CARD, panel.visibleCard)
+        assertEquals(MoonExplorerBundle.message("tasks.message.noTasks"), panel.messageArea.text)
+    }
+
+    fun testChangeCategoryWithoutTasksKeepsTheMessage() {
+        panel.render(TestData.loadedState(WorkspaceTasks(emptyList())))
+        panel.changeCategory(TaskCategory.TAG)
+        assertEquals(MoonTasksPanel.MESSAGE_CARD, panel.visibleCard)
     }
 }

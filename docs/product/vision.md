@@ -167,7 +167,7 @@ The functions that use the moon configuration files are for the workspace mainta
 - An inspection that finds tasks without a description
 - Debug of a task and more options for run configurations
 - Filters and saved scopes (section 4.2). The team removed them from the MVP in the meeting on 2026-10-14. The groups by `stack` and the search can be satisfactory.
-- Pinned tasks. The user pins the tasks that the user runs many times. The tree shows the pinned tasks in a group at the top. The team selected pinned tasks in place of hidden tasks in the meeting on 2026-10-19. Refer to section 10. Issue [#75](https://github.com/artptr/moon-explorer/issues/75)
+- Pinned tasks. The user pins the tasks that the user runs many times. The tree shows the pinned tasks in a group at the top. The team selected pinned tasks in place of hidden tasks in the meeting on 2026-10-19. Refer to section 10. Issue [#75](https://github.com/artptr/moon-explorer/issues/75) added this function. Refer to section 11.
 - A search for tasks in **Search Everywhere** and **Run Anything**. The user can find and run a task when the **Moon** tool window is closed. Issue [#76](https://github.com/artptr/moon-explorer/issues/76)
 - An action that opens the project graph, the task graph, or the action graph of moon. The commands `moon project-graph`, `moon task-graph`, and `moon action-graph` show the graph. The plugin does not show the graph itself.
 - An action that runs `moon check` for a project
@@ -284,7 +284,7 @@ If you change the column "Moon Explorer", also change the README.
 | An icon for the type of each task | No | The team does not plan this function. Many tasks have the type `test`, for example `lint`. Refer to section 10. |
 | The command of each task in the tree | The description of each task | A tooltip with the command is in section 7. |
 | Internal tasks are not in the tree | Internal tasks are not in the tree | Complete. moon does not write internal tasks in the key `tasks` in the output. A test makes sure that the key `tasks` does not contain internal tasks. |
-| The setting `moon.hideTasks` hides tasks | No | Pinned tasks are in section 7. Issue [#75](https://github.com/artptr/moon-explorer/issues/75) records them. |
+| The setting `moon.hideTasks` hides tasks | Pinned tasks in the node **Pinned** at the top of the tree | Complete. Issue [#75](https://github.com/artptr/moon-explorer/issues/75) added pinned tasks in place of hidden tasks. Refer to section 10. |
 | A run of a task from the tree | A run configuration | Complete. |
 | A run of a task that the user types, for example `web:build` | **Run Anything** runs `moon run <target>` and gives code completion for the task. **Search Everywhere** finds the tasks. | Complete. Issue [#76](https://github.com/artptr/moon-explorer/issues/76) added this function. |
 | A run of `moon check` for a project | **Run Anything** runs `moon check <project>`. | An action in the tree is in section 7. |

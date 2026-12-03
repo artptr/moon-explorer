@@ -117,6 +117,8 @@ The user can pin tasks. If the user has pinned tasks, the tree shows the node **
 - If the last loaded tasks do not contain a pinned target, the node of the target shows the target in gray text. The user cannot run the task, but the user can unpin it. The plugin does not remove the target. If a refresh fails, the tree keeps the last tasks. Thus the target stays available.
 - The tree opens the node **Pinned** when the tree shows it for the first time. After that, the tree keeps the node open or closed.
 - A change of the group mode does not move a selected task into the node **Pinned**. A selected node in the node **Pinned** stays selected.
+- If the workspace has no tasks, the tree shows only the node **Pinned**. Thus the user can unpin the tasks. If the user has no pinned tasks, the tool window shows the message for a workspace without tasks.
+- The speed search of the tree finds a pinned task two times: in the node **Pinned** and at the usual location.
 
 **Select Opened File** uses these rules for the project node:
 
