@@ -49,7 +49,7 @@ val SELECTED_PROJECT: DataKey<MoonProject> = DataKey.create("MoonExplorer.Select
 val SHOWN_TASKS: DataKey<TasksState.Loaded> = DataKey.create("MoonExplorer.ShownTasks")
 
 /**
- * The targets of the task nodes that the user selected in the tree of the Moon tool window, in the sequence of the tree.
+ * The targets of the task nodes that the user selected in the tree of the Moon tool window.
  * The list also contains the targets of the pinned tasks that are not available. Each target is in the list one time.
  * The value is null if there is no selection, or if a selected node is not a task node.
  */
