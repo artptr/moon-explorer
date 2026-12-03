@@ -56,7 +56,7 @@ The `run` package contains the run configuration for moon tasks. The configurati
 | Settings page **Settings \| Tools \| Moon Explorer** | `settings.MoonSettingsConfigurable` | `plugin.xml` |
 | Run configuration type **moon** | `run.MoonRunConfigurationType`, `run.MoonRunConfiguration` | `plugin.xml` |
 | Find, make, and run a configuration for one task or for a list of targets. A saved configuration has priority over a temporary configuration. The function `editConfiguration` opens the configuration of a task in the platform dialog `RunDialog` | `run.MoonTaskRunner` | None |
-| Make the command line `moon <args>` in the workspace root, and start the moon process. The run configurations and `run.MoonCommandRunner` use it. Thus all moon commands use the same moon executable and give the same errors | `run.MoonCommandLine.kt` (`moonCommandLine`, `startMoonProcess`) | None |
+| Make the command line `moon <args>` in the workspace root, and start the moon process. The run configurations and `run.MoonCommandRunner` use it. Thus all moon commands use the same moon executable and give the same errors. A run uses the workspace root and the executable of the last successful load | `run.MoonCommandLine.kt` (`moonCommandLine`, `startMoonProcess`) | None |
 | Actions **Run** and **Edit '\<target\>' Settings...** in the group `MoonExplorer.TaskPopup` | `ui.RunTaskAction`, `ui.EditTaskSettingsAction` | `plugin.xml` |
 | Actions **Run in N Projects** and **Run Affected in N Projects** for a task name node in the group `MoonExplorer.TaskPopup`. The same group has **Run N Tasks** for two or more task nodes. The panel gives the tasks with the data keys `SELECTED_TASK_NAME_TASKS` and `SELECTED_TASKS` | `ui.RunInProjectsAction`, `ui.RunAffectedInProjectsAction`, `ui.RunSelectedTasksAction` | `plugin.xml` |
 | Action **Jump to Source** in the group `MoonExplorer.TaskPopup`, with the shortcuts of the IDE action **Jump to Source**. The action opens the configuration file of a task or a project. The panel gives the selection and the tasks with the data keys `SELECTED_TASK`, `SELECTED_PROJECT`, and `SHOWN_TASKS`. The action uses the configuration files of the last successful load. Thus the action does not read the disk to find the files. In a YAML file, a text search finds the line of the task key. In a file of a different format, the IDE opens the first line | `ui.JumpToSourceAction`, `model.TaskSources.kt` | `plugin.xml` |
@@ -79,7 +79,7 @@ The `run` package contains the run configuration for moon tasks. The configurati
 ## 3. Data flow
 
 1. The plugin finds the workspace root. It starts at the IDE project directory and goes up through the parent directories. The workspace root has a `.moon/` directory with a `workspace.*` file.
-2. The plugin runs `moon query projects` and `moon task-graph --json` in the workspace root at the same time. In moon v2, the output of `moon query projects` is always JSON.
+2. The plugin finds the `moon` executable one time. Then it runs `moon query projects` and `moon task-graph --json` in the workspace root at the same time. In moon v2, the output of `moon query projects` is always JSON.
 3. The plugin reads the output of the two commands with Gson. The IntelliJ Platform contains Gson. Thus the plugin has no new dependency.
 4. The service sets the new state. The tool window shows the tree or a message. If the load fails after a successful load, the tree keeps the last tasks. Refer to section 6.
 5. The tree and the run icons do not use the output of `moon task-graph --json`. Thus they do not wait for this command.
@@ -131,6 +131,12 @@ The plugin keeps the two selections in the workspace file of the IDE project. Th
 ## 4. Find the `moon` executable
 
 All moon commands of the plugin use the same executable.
+The plugin finds the `moon` executable one time for each load. `settings.MoonExecutableService` keeps the workspace root and the executable of the last successful load.
+A run and the schema commands use these values. Thus a run uses the same workspace as the tool window.
+
+If no load is complete, a run finds the values again.
+If the path in the settings changes, the service does not give the kept values. Then the next load and the next run find the executable again.
+
 The plugin examines these locations in this sequence. It uses the first executable that it finds.
 
 1. The path in **Settings | Tools | Moon Explorer**, if the user set a path.

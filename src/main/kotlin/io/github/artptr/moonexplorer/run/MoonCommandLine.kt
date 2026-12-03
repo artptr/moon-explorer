@@ -22,7 +22,7 @@ import java.nio.file.Path
  */
 internal fun moonCommandLine(project: Project, args: List<String>): GeneralCommandLine {
     val service = project.service<MoonExecutableService>()
-    val last = service.lastLoad()
+    val last = service.lastSuccessfulLoad()
     val root = last?.workspaceRoot ?: service.workspaceRoot()
     return moonCommandLine(args, root) { last?.executable ?: service.findInWorkspace(root).executable }
 }
