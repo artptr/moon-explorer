@@ -128,7 +128,8 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
 
     /**
      * The loaded state that the tree shows now. During a load, the tree shows the last successful load.
-     * The value is null if the panel shows a message.
+     * The value is null if the panel shows a message, or if the workspace has no tasks and the tree shows only the Pinned node.
+     * Thus the tree has no project nodes when the value is null. To show the tree again, use [TasksState.lastLoaded] of [state].
      */
     private val shown: TasksState.Loaded?
         get() = state.lastLoaded?.takeIf { it.tasks.projects.isNotEmpty() }

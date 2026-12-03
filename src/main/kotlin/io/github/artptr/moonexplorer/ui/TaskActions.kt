@@ -42,7 +42,8 @@ val SELECTED_TASK_NAME_TASKS: DataKey<List<MoonTask>> = DataKey.create("MoonExpl
 val SELECTED_PROJECT: DataKey<MoonProject> = DataKey.create("MoonExplorer.SelectedProject")
 
 /**
- * The loaded state that the tree of the Moon tool window shows. The value is null if the tool window shows a message.
+ * The loaded state that the tree of the Moon tool window shows. The value is null if the tool window shows a message,
+ * or if the workspace has no tasks and the tree shows only the Pinned node.
  * During a load, the tree shows the old tasks. Thus the value is the state of the old tasks.
  */
 val SHOWN_TASKS: DataKey<TasksState.Loaded> = DataKey.create("MoonExplorer.ShownTasks")

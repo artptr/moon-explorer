@@ -216,14 +216,24 @@ class PinnedTasksPanelTest : MoonTasksPanelTestCase() {
         settings.pin(listOf("web:build"))
         panel.render(TestData.loadedState(WorkspaceTasks(emptyList())))
         assertEquals(MoonTasksPanel.TREE_CARD, panel.visibleCard)
-        assertEquals(listOf(pinnedPath()), panel.allPaths().filter { it.lastPathComponent !is UnavailableTaskNode })
+        assertEquals("The tree has only the Pinned node and its child", listOf(pinnedPath(), pinnedChildPath("web:build")), panel.allPaths())
         assertTrue(pinnedChildPath("web:build").lastPathComponent is UnavailableTaskNode)
+        assertNull(treeData(SHOWN_TASKS))
         assertFalse("The workspace has no project nodes", panel.canSelectProject())
 
         panel.tree.selectionPath = pinnedChildPath("web:build")
         perform("MoonExplorer.UnpinTask")
         assertEquals(MoonTasksPanel.MESSAGE_CARD, panel.visibleCard)
         assertEquals(MoonExplorerBundle.message("tasks.message.noTasks"), panel.messageArea.text)
+    }
+
+    fun testChangeGroupModeWithoutTasksKeepsThePinnedNode() {
+        settings.pin(listOf("web:build"))
+        panel.render(TestData.loadedState(WorkspaceTasks(emptyList())))
+        panel.changeCategory(TaskCategory.TAG)
+        panel.changeMainGroup(TaskGrouping.TASK_NAME)
+        assertEquals(MoonTasksPanel.TREE_CARD, panel.visibleCard)
+        assertEquals(listOf(pinnedPath(), pinnedChildPath("web:build")), panel.allPaths())
     }
 
     fun testChangeCategoryWithoutTasksKeepsTheMessage() {
