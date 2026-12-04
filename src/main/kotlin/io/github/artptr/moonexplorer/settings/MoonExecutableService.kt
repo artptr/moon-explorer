@@ -38,6 +38,14 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
      */
     internal var search: (String, Path?) -> MoonExecutableSearch = defaultSearch
 
+    private val defaultProjectDir: () -> Path? = { project.basePath?.let(Path::of) }
+
+    /**
+     * Gives the directory of the IDE project. The directory of the light test project is not in a moon workspace.
+     * Thus tests change this value to the test workspace. Change it only on the test thread, before the call that finds the workspace root.
+     */
+    internal var projectDirProvider: () -> Path? = defaultProjectDir
+
     /** The location of the last successful load, or null. Refer to [lastSuccessfulLoad]. */
     @Volatile
     private var lastLoadLocation: MoonLocation? = null
@@ -99,14 +107,6 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
         projectDirProvider = defaultProjectDir
         lastLoadLocation = null
     }
-
-    private val defaultProjectDir: () -> Path? = { project.basePath?.let(Path::of) }
-
-    /**
-     * Gives the directory of the IDE project. The directory of the light test project is not in a moon workspace.
-     * Thus tests change this value to the test workspace. Change it only on the test thread, before the call that finds the workspace root.
-     */
-    internal var projectDirProvider: () -> Path? = defaultProjectDir
 
     /** Gives the directory of the IDE project, or null if the project has no directory. Refer to [projectDirProvider]. */
     internal fun projectDir(): Path? = projectDirProvider()

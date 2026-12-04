@@ -60,6 +60,7 @@ class MoonCommandLineTest : MoonTasksServiceTestCase() {
     fun testRunAfterAChangeOfThePathInTheSettingsFindsMoonWithTheNewPath() {
         service.loadRecorded()
         val executables = project.service<MoonExecutableService>()
+        // The test does not restore these hooks. tearDown of MoonTasksServiceTestCase resets MoonTasksService, which resets MoonExecutableService.
         executables.projectDirProvider = { TestData.workspace.toPath() }
         project.service<MoonSettings>().executablePath = "bin/moon"
         val newMoon = Path.of("/new/moon")
