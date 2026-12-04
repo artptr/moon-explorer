@@ -92,13 +92,22 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
         env: SearchEnvironment = SearchEnvironment.current(),
     ): MoonExecutableSearch = MoonExecutableLocator.find(settingsPath, workspaceRoot(projectDir), env)
 
-    /** Removes the location of the last successful load and sets [search] to its default value. Only tests use this function. */
+    /** Removes the location of the last successful load, and sets [search] and [projectDirProvider] to their default values. Only tests use this function. */
     @TestOnly
     internal fun resetForTests() {
         search = defaultSearch
+        projectDirProvider = defaultProjectDir
         lastLoadLocation = null
     }
 
-    /** Gives the directory of the IDE project, or null if the project has no directory. */
-    internal fun projectDir(): Path? = project.basePath?.let(Path::of)
+    private val defaultProjectDir: () -> Path? = { project.basePath?.let(Path::of) }
+
+    /**
+     * Gives the directory of the IDE project. The directory of the light test project is not in a moon workspace.
+     * Thus tests change this value to the test workspace. Change it only on the test thread, before the call that finds the workspace root.
+     */
+    internal var projectDirProvider: () -> Path? = defaultProjectDir
+
+    /** Gives the directory of the IDE project, or null if the project has no directory. Refer to [projectDirProvider]. */
+    internal fun projectDir(): Path? = projectDirProvider()
 }
