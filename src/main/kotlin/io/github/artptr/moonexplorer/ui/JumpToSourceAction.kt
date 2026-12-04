@@ -3,23 +3,17 @@ package io.github.artptr.moonexplorer.ui
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataContext
-import com.intellij.openapi.application.EDT
-import com.intellij.openapi.application.readAction
 import com.intellij.openapi.components.service
-import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopupFactory
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.SimpleListCellRenderer
 import io.github.artptr.moonexplorer.MoonExplorerBundle
+import io.github.artptr.moonexplorer.config.openConfigFile
 import io.github.artptr.moonexplorer.model.*
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.swing.JList
 import javax.swing.ListCellRenderer
 
@@ -64,11 +58,11 @@ class JumpToSourceAction : DumbAwareAction() {
         val task = e.getData(SELECTED_TASK)
         val files = sourceFiles(state, task, e.getData(SELECTED_PROJECT))
         when {
-            files.size == 1 -> launch(project) { openSourceFile(project, files.single()) }
+            files.size == 1 -> launch(project) { openConfigFile(project, files.single()) }
             files.size > 1 && task != null -> {
                 val title = MoonExplorerBundle.message("tasks.jumpToSource.chooseFile", task.target)
                 showChooser(title, files, { state.workspacePath(it.path) }, e.dataContext) { file ->
-                    launch(project) { openSourceFile(project, file) }
+                    launch(project) { openConfigFile(project, file) }
                 }
             }
         }
@@ -83,24 +77,6 @@ class JumpToSourceAction : DumbAwareAction() {
         task != null -> taskSourceFiles(state, task.target)
         project != null -> listOfNotNull(projectSourceFile(state, project.id))
         else -> emptyList()
-    }
-}
-
-/**
- * Opens [file] in the editor. If [SourceFile.taskId] is not null, the editor shows the line of the task key.
- * If the function does not find the task key, the editor shows the first line.
- * The state keeps the paths until the next successful load. If a path is now missing or is a directory, the function does nothing.
- */
-internal suspend fun openSourceFile(project: Project, file: SourceFile) {
-    val virtualFile = withContext(Dispatchers.IO) { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file.path) }
-        ?.takeUnless { it.isDirectory } ?: return
-    val offset = file.taskId?.let { taskId ->
-        // The document contains the changes that the user did not save.
-        val text = readAction { FileDocumentManager.getInstance().getDocument(virtualFile)?.immutableCharSequence }
-        text?.let { findTaskKeyOffset(it, taskId) }
-    } ?: 0
-    withContext(Dispatchers.EDT) {
-        OpenFileDescriptor(project, virtualFile, offset).navigate(true)
     }
 }
 
