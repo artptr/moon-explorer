@@ -3,7 +3,9 @@ package io.github.artptr.moonexplorer.ui
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.testFramework.TestActionEvent
+import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.testData.TestData
 
 /** [TasksStateTest][io.github.artptr.moonexplorer.model.TasksStateTest] examines `hasWorkspace` for all states. Thus this test only examines some states. */
 class ExecuteMoonTaskActionTest : MoonTasksServiceTestCase() {
@@ -26,39 +28,29 @@ class ExecuteMoonTaskActionTest : MoonTasksServiceTestCase() {
         assertFalse(isEnabled(SimpleDataContext.EMPTY_CONTEXT))
     }
 
-    fun testActionIsEnabledDuringTheFirstLoadAndWhenTheTreeShowsAnError() {
-        assertEquals(TasksState.Loading(null), service.state.value)
-        assertTrue(isEnabled())
-        service.loadFailed("bad config")
-        assertTrue(isEnabled())
-    }
-
-    fun testActionIsDisabledWithoutAWorkspace() {
-        service.loadNoWorkspace()
-        assertFalse(isEnabled())
-    }
-
-    /** The action opens **Run Anything** with `moon `. Thus the action must be available only if [MoonRunAnythingProvider] accepts moon commands. */
+    /**
+     * The action opens **Run Anything** with `moon `. Thus the action must be available only if [MoonRunAnythingProvider] accepts moon commands.
+     * The action is also available during the first load and after a failure. Then the user can run moon commands to repair the workspace.
+     */
     fun testActionAgreesWithRunAnythingInEachState() {
         val context = SimpleDataContext.getProjectContext(project)
         val provider = MoonRunAnythingProvider()
-        fun assertAgree(name: String) {
-            val accepts = provider.findMatchingValue(context, "moon query projects") != null
-            assertEquals(name, accepts, isEnabled(context))
+        fun assertAvailable(name: String, expected: Boolean) {
+            assertEquals("action: $name", expected, isEnabled(context))
+            assertEquals("Run Anything: $name", expected, provider.findMatchingValue(context, "moon sync") != null)
         }
         assertEquals(TasksState.Loading(null), service.state.value)
-        assertAgree("first load")
+        assertAvailable("first load", true)
         service.loadFailed("bad config")
-        assertAgree("failure")
-        service.loadNoWorkspace()
-        assertAgree("no workspace")
-        service.prepareForTests()
-        service.loadRecorded()
-        assertAgree("loaded")
+        assertAvailable("failure", true)
+        // loadFailed keeps the failing query. loadStale needs the recorded output for its first load.
+        service.queryProjects = { CliResult.Success(TestData.recorded("query-projects.json")) }
         service.loadStale("bad config")
-        assertAgree("stale")
+        assertAvailable("stale", true)
         assertTrue(service.startEndlessRefresh().isLoading)
-        assertAgree("refresh")
+        assertAvailable("refresh", true)
+        service.loadNoWorkspace()
+        assertAvailable("no workspace", false)
     }
 
     fun testActionOpensRunAnythingWithTheMoonCommand() {

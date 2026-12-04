@@ -271,7 +271,7 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         val last = state.lastLoaded
         when {
             last != null -> showLoaded(last, previous)
-            state == TasksState.NoWorkspace -> showMessage(MoonExplorerBundle.message("tasks.message.noWorkspace"))
+            !state.hasWorkspace -> showMessage(MoonExplorerBundle.message("tasks.message.noWorkspace"))
             state is TasksState.Failure -> showMessage(failureText(state), showSettingsLink = hasSettingsLink(state))
         }
     }

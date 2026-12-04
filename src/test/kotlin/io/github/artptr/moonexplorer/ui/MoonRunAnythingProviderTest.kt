@@ -63,14 +63,6 @@ class MoonRunAnythingProviderTest : MoonTasksServiceTestCase() {
         assertEquals("moon query projects", provider.findMatchingValue(context, "moon query projects"))
     }
 
-    fun testAfterAFailureTheProviderRunsCommandsButHasNoTargets() {
-        // The user can run moon commands to repair the workspace.
-        service.prepareForTests()
-        service.loadFailed("bad config")
-        assertSameElements(provider.getValues(context, "moon "), "moon run")
-        assertEquals("moon sync", provider.findMatchingValue(context, "moon sync"))
-    }
-
     fun testWithoutAWorkspaceTheProviderDoesNotCompleteOrRunCommands() {
         service.loadNoWorkspace()
         for (pattern in listOf("moo", "moon ", "moon run ")) {

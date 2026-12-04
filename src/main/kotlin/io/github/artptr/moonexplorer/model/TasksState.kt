@@ -117,7 +117,7 @@ val TasksState.lastLoaded: TasksState.Loaded?
     }
 
 /**
- * Tells if the plugin did not find that the IDE project has no moon workspace. **Execute Moon Task** and **Run Anything** use this value. Thus they agree in each state.
+ * Tells if the plugin did not find that the IDE project has no moon workspace. Use this value to find if moon commands are available.
  * The value is false only if the plugin found that the IDE project has no moon workspace ([TasksState.NoWorkspace]).
  * A failure occurs only after the plugin finds the workspace root. Thus the value is true for a failure, also without an earlier successful load.
  * Then the user can run moon commands to repair the workspace.
