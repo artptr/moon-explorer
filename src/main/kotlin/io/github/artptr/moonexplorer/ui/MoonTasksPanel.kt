@@ -266,12 +266,12 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         val previous = shown
         this.state = state
         // Stop the loading indicator first. Thus an error in the code below does not keep the indicator visible.
-        if (state is TasksState.Loading) loadingPanel.startLoading() else loadingPanel.stopLoading()
+        if (state.isLoading) loadingPanel.startLoading() else loadingPanel.stopLoading()
         // During a load, the tree usually shows the last successful load already. If the panel opens during a load, this code shows it.
         val last = state.lastLoaded
         when {
             last != null -> showLoaded(last, previous)
-            state == TasksState.NoWorkspace -> showMessage(MoonExplorerBundle.message("tasks.message.noWorkspace"))
+            !state.hasWorkspace -> showMessage(MoonExplorerBundle.message("tasks.message.noWorkspace"))
             state is TasksState.Failure -> showMessage(failureText(state), showSettingsLink = hasSettingsLink(state))
         }
     }
@@ -421,7 +421,7 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
      * [TaskGrouping.PROJECT]. If the main group is [TaskGrouping.TASK_NAME], the tree has no project nodes.
      * During a load, the tree shows the old tasks. Thus the function gives false.
      */
-    internal fun canSelectProject(): Boolean = state !is TasksState.Loading && shown != null && mainGroup == TaskGrouping.PROJECT
+    internal fun canSelectProject(): Boolean = !state.isLoading && shown != null && mainGroup == TaskGrouping.PROJECT
 
     /**
      * Selects the node of the project that contains [file]. The function expands the node and its parent nodes, and scrolls to the node.

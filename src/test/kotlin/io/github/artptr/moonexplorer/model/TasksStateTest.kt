@@ -4,31 +4,45 @@ import io.github.artptr.moonexplorer.testData.TestData
 import org.junit.Assert.*
 import org.junit.Test
 
-/** The consumers of [lastLoaded], [loadedTasks], and [refreshFailure] only check one state each. This test examines all states. */
+/**
+ * The consumers of [lastLoaded], [loadedTasks], [refreshFailure], [hasWorkspace], and [isLoading] only check some states each.
+ * This test examines all states.
+ */
 class TasksStateTest {
 
     private val loaded = TestData.recordedState()
     private val failure = TasksState.MoonFailed(MoonFailure.Error("bad config"))
 
-    /** Each row is a state, its expected [lastLoaded] value, and its expected [refreshFailure] value. */
-    private val rows: List<Triple<TasksState, TasksState.Loaded?, TasksState.Failure?>> = listOf(
-        Triple(TasksState.Loading(null), null, null),
-        Triple(loaded, loaded, null),
-        Triple(TasksState.Loading(loaded), loaded, null),
-        Triple(TasksState.Stale(loaded, failure), loaded, failure),
-        Triple(TasksState.Loading(loaded, failure), loaded, failure),
-        Triple(TasksState.NoWorkspace, null, null),
-        Triple(failure, null, null),
-        Triple(TasksState.InvalidOutput(OutputProblem.NotJson(null)), null, null),
-        Triple(TasksState.UnexpectedError, null, null),
+    /** The expected values of the properties for [state]. */
+    private data class Row(
+        val state: TasksState,
+        val lastLoaded: TasksState.Loaded?,
+        val refreshFailure: TasksState.Failure?,
+        val hasWorkspace: Boolean,
+        val isLoading: Boolean,
+    )
+
+    private val rows: List<Row> = listOf(
+        Row(TasksState.Loading(null), lastLoaded = null, refreshFailure = null, hasWorkspace = true, isLoading = true),
+        Row(loaded, lastLoaded = loaded, refreshFailure = null, hasWorkspace = true, isLoading = false),
+        Row(TasksState.Loading(loaded), lastLoaded = loaded, refreshFailure = null, hasWorkspace = true, isLoading = true),
+        Row(TasksState.Stale(loaded, failure), lastLoaded = loaded, refreshFailure = failure, hasWorkspace = true, isLoading = false),
+        Row(TasksState.Loading(loaded, failure), lastLoaded = loaded, refreshFailure = failure, hasWorkspace = true, isLoading = true),
+        Row(TasksState.NoWorkspace, lastLoaded = null, refreshFailure = null, hasWorkspace = false, isLoading = false),
+        Row(failure, lastLoaded = null, refreshFailure = null, hasWorkspace = true, isLoading = false),
+        Row(TasksState.InvalidOutput(OutputProblem.NotJson(null)), lastLoaded = null, refreshFailure = null, hasWorkspace = true, isLoading = false),
+        Row(TasksState.UnexpectedError, lastLoaded = null, refreshFailure = null, hasWorkspace = true, isLoading = false),
     )
 
     @Test
-    fun lastLoadedAndRefreshFailureOfEachState() {
-        for ((state, lastLoaded, refreshFailure) in rows) {
-            assertEquals("lastLoaded of $state", lastLoaded, state.lastLoaded)
-            assertEquals("loadedTasks of $state", lastLoaded?.tasks, state.loadedTasks)
-            assertEquals("refreshFailure of $state", refreshFailure, state.refreshFailure)
+    fun propertiesOfEachState() {
+        for (row in rows) {
+            val state = row.state
+            assertEquals("lastLoaded of $state", row.lastLoaded, state.lastLoaded)
+            assertEquals("loadedTasks of $state", row.lastLoaded?.tasks, state.loadedTasks)
+            assertEquals("refreshFailure of $state", row.refreshFailure, state.refreshFailure)
+            assertEquals("hasWorkspace of $state", row.hasWorkspace, state.hasWorkspace)
+            assertEquals("isLoading of $state", row.isLoading, state.isLoading)
         }
     }
 

@@ -12,6 +12,7 @@ import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.MoonIcons
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.hasWorkspace
 import io.github.artptr.moonexplorer.model.loadedTasks
 import io.github.artptr.moonexplorer.run.MoonCommandRunner
 import io.github.artptr.moonexplorer.run.MoonTaskRunner
@@ -55,7 +56,7 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
      */
     override fun findMatchingValue(dataContext: DataContext, pattern: String): String? {
         if (ParametersListUtil.parse(pattern).firstOrNull() != HELP_COMMAND) return null
-        return pattern.takeIf { hasWorkspace(tasksState(dataContext)) }
+        return pattern.takeIf { tasksState(dataContext)?.hasWorkspace == true }
     }
 
     /**
@@ -66,7 +67,7 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
      */
     override fun suggestCompletionVariants(dataContext: DataContext, commandLine: CommandLine): Sequence<String> {
         val state = tasksState(dataContext)
-        if (!hasWorkspace(state)) return emptySequence()
+        if (state?.hasWorkspace != true) return emptySequence()
         val targets = state?.loadedTasks?.allTasks.orEmpty().asSequence().map { it.target }
         return when (commandLine.completedParameters) {
             emptyList<String>() -> sequenceOf(RUN_COMMAND) + targets.map { "$RUN_COMMAND $it" }
@@ -94,12 +95,6 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
      */
     private fun tasksState(dataContext: DataContext): TasksState? =
         CommonDataKeys.PROJECT.getData(dataContext)?.service<MoonTasksService>()?.state?.value
-
-    /**
-     * Tells if the provider completes and runs moon commands for [state]. The value is false if there is no IDE project or no moon workspace.
-     * While the tasks load, the value is true.
-     */
-    private fun hasWorkspace(state: TasksState?): Boolean = state != null && state != TasksState.NoWorkspace
 
     internal companion object {
         const val HELP_COMMAND = "moon"

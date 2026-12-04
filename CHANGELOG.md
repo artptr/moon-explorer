@@ -13,6 +13,7 @@
 
 - A run of a moon task uses the workspace root and the moon executable of the last successful load. Thus the run uses the same workspace as the tool window, and the plugin does not find moon again for each run. If you change the path to moon in the settings, the next run finds moon again. Before this change, a run sometimes used a different workspace root than the tool window, for example after `moon init` in a subdirectory.
 - A load of the tasks finds the moon executable one time, not one time for each moon command.
+- The action **Execute Moon Task** is available in all states except one: the plugin found that the IDE project has no moon workspace. The moon commands in **Run Anything** use the same rule. Thus you can use the action during the first load and after a failed load. For example, you can run a moon command that repairs the workspace. Before this change, the action was available only after a successful load.
 
 ### Fixed
 
