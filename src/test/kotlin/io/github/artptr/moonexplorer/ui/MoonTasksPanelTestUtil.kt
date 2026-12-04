@@ -12,6 +12,7 @@ import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.ComponentUtil
 import com.intellij.util.ui.UIUtil
+import io.github.artptr.moonexplorer.model.targetProjectId
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.settings.resetForTests
 import io.github.artptr.moonexplorer.testData.TestData
@@ -60,7 +61,7 @@ fun MoonTasksPanel.projectPath(id: String): TreePath = allPaths().single { (it.l
 /** Gives the path of the task node [target] below its project node. Use this function if the tree has no category nodes. */
 fun MoonTasksPanel.taskPath(target: String): TreePath = allPaths().single {
     val node = it.lastPathComponent
-    node is TaskNode && node.task.target == target && (it.parentPath.lastPathComponent as? ProjectNode)?.project?.id == target.substringBefore(':')
+    node is TaskNode && node.task.target == target && (it.parentPath.lastPathComponent as? ProjectNode)?.project?.id == targetProjectId(target)
 }
 
 /** Gives the path of the node below the category node [value] for which [node] gives true. */

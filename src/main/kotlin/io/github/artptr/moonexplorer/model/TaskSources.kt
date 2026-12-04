@@ -1,6 +1,5 @@
 package io.github.artptr.moonexplorer.model
 
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.toNioPathOrNull
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator
@@ -54,7 +53,7 @@ internal fun isYamlFile(path: Path): Boolean = path.extension.lowercase() in YAM
 
 /** Gives the path of [path] from the workspace root, with `/` as the separator. Example: `.moon/tasks/all.yml`. */
 fun TasksState.Loaded.workspacePath(path: Path): String =
-    FileUtil.toSystemIndependentName((if (path.startsWith(root)) root.relativize(path) else path).toString())
+    vfsPath(if (path.startsWith(root)) root.relativize(path) else path)
 
 /**
  * Gives the files that contain the configuration of the task [target], for example `web:build`. The configuration file of the project is the first file.

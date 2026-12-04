@@ -24,7 +24,7 @@ internal fun moonCommandLine(project: Project, args: List<String>): GeneralComma
     val service = project.service<MoonExecutableService>()
     val last = service.lastSuccessfulLoad()
     val root = last?.workspaceRoot ?: service.workspaceRoot()
-    return moonCommandLine(args, root) { last?.executable ?: service.findInWorkspace(root).executable }
+    return moonCommandLine(args, root) { root?.let { service.executableFor(it).executable } }
 }
 
 /** Makes the command line `moon <args>` in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
