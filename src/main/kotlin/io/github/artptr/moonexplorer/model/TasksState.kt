@@ -117,6 +117,23 @@ val TasksState.lastLoaded: TasksState.Loaded?
     }
 
 /**
+ * Tells if the IDE project contains a moon workspace. **Execute Moon Task** and **Run Anything** use this value. Thus they agree in each state.
+ * The value is false only for [TasksState.NoWorkspace].
+ * A failure occurs only after the plugin finds the workspace root. Thus the value is true for a failure, also without an earlier successful load.
+ * Then the user can run moon commands to repair the workspace.
+ * During the first load ([TasksState.Loading] without `last`), the plugin does not know the workspace yet. The value is true.
+ */
+val TasksState.hasWorkspace: Boolean
+    get() = this != TasksState.NoWorkspace
+
+/**
+ * Tells if a load runs now ([TasksState.Loading]). During a load, the tree shows the last successful load, and the tasks can change.
+ * Thus actions that select a node in the tree are not available during a load.
+ */
+val TasksState.isLoading: Boolean
+    get() = this is TasksState.Loading
+
+/**
  * Gives the failure of the last refresh while the tree shows old tasks, or null.
  * The value is not null for [TasksState.Stale], and for [TasksState.Loading] after [TasksState.Stale].
  */

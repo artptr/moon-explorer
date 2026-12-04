@@ -421,7 +421,7 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
      * [TaskGrouping.PROJECT]. If the main group is [TaskGrouping.TASK_NAME], the tree has no project nodes.
      * During a load, the tree shows the old tasks. Thus the function gives false.
      */
-    internal fun canSelectProject(): Boolean = state !is TasksState.Loading && shown != null && mainGroup == TaskGrouping.PROJECT
+    internal fun canSelectProject(): Boolean = !state.isLoading && shown != null && mainGroup == TaskGrouping.PROJECT
 
     /**
      * Selects the node of the project that contains [file]. The function expands the node and its parent nodes, and scrolls to the node.

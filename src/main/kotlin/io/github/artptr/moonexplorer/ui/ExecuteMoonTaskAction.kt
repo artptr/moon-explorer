@@ -7,13 +7,14 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import io.github.artptr.moonexplorer.model.MoonTasksService
-import io.github.artptr.moonexplorer.model.lastLoaded
+import io.github.artptr.moonexplorer.model.hasWorkspace
 
 /**
  * Opens **Run Anything** with the text `moon `. Then **Run Anything** shows the completion of [MoonRunAnythingProvider].
  * The Gradle plugin uses the same method for its action **Execute Gradle Task**.
- * The action is available after the plugin loads the tasks, also if the workspace has no tasks. Then the user can type other moon commands.
- * If the IDE project has no moon workspace, or if the tree shows an error instead of tasks, the action is not available.
+ * The action is available if the IDE project contains a moon workspace ([hasWorkspace]), the same as the moon commands in **Run Anything**.
+ * Thus the action is also available during the first load, after a failure, and if the workspace has no tasks.
+ * Then the list shows no targets, but the user can type other moon commands, for example to repair the workspace.
  */
 class ExecuteMoonTaskAction : DumbAwareAction() {
 
@@ -25,7 +26,7 @@ class ExecuteMoonTaskAction : DumbAwareAction() {
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabled = e.project?.service<MoonTasksService>()?.state?.value?.lastLoaded != null
+        e.presentation.isEnabled = e.project?.service<MoonTasksService>()?.state?.value?.hasWorkspace == true
     }
 
     override fun actionPerformed(e: AnActionEvent) {

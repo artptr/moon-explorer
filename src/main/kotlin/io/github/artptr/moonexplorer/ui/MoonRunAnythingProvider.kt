@@ -12,6 +12,7 @@ import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.MoonIcons
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.hasWorkspace
 import io.github.artptr.moonexplorer.model.loadedTasks
 import io.github.artptr.moonexplorer.run.MoonCommandRunner
 import io.github.artptr.moonexplorer.run.MoonTaskRunner
@@ -96,10 +97,10 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
         CommonDataKeys.PROJECT.getData(dataContext)?.service<MoonTasksService>()?.state?.value
 
     /**
-     * Tells if the provider completes and runs moon commands for [state]. The value is false if there is no IDE project or no moon workspace.
-     * While the tasks load, the value is true.
+     * Tells if the provider completes and runs moon commands for [state]. The value is false if there is no IDE project.
+     * For an IDE project, the provider uses [TasksState.hasWorkspace], the same as [ExecuteMoonTaskAction].
      */
-    private fun hasWorkspace(state: TasksState?): Boolean = state != null && state != TasksState.NoWorkspace
+    private fun hasWorkspace(state: TasksState?): Boolean = state?.hasWorkspace == true
 
     internal companion object {
         const val HELP_COMMAND = "moon"
