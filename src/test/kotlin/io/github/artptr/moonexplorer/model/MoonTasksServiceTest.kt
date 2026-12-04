@@ -4,10 +4,15 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import io.github.artptr.moonexplorer.cli.CliResult
+import io.github.artptr.moonexplorer.cli.MoonExecutableSearch
+import io.github.artptr.moonexplorer.settings.MoonExecutableService
+import io.github.artptr.moonexplorer.settings.MoonLocation
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.testData.TestData
 import io.github.artptr.moonexplorer.testData.fakeMoonExecutable
 import kotlinx.coroutines.*
+import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -16,6 +21,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     private val recorded = TestData.recorded("query-projects.json")
 
     private val loaded get() = TestData.recordedState()
+
+    private val executables get() = project.service<MoonExecutableService>()
+
+    private val location get() = MoonLocation(TestData.workspaceRoot, TEST_MOON, "")
 
     fun testDefaultQueryRunsMoonQueryProjects() {
         // The fake moon is a shell script. Thus this test does not run on Windows.
@@ -351,5 +360,115 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
         // Wait longer than the delay. The cancelled refresh must not start.
         Thread.sleep(600)
         assertEquals(1, calls.get())
+    }
+
+    fun testLoadFindsMoonOneTimeForTheTwoCommands() {
+        val searches = AtomicInteger()
+        val used = CopyOnWriteArrayList<MoonLocation>()
+        service.findExecutable = { _, _ -> searches.incrementAndGet(); MoonExecutableSearch(TEST_MOON, emptyList()) }
+        service.queryProjects = { used.add(it); CliResult.Success(recorded) }
+        service.taskGraph = { used.add(it); CliResult.Success(TestData.recorded("task-graph.json")) }
+        service.loadRecorded()
+        assertEquals(1, searches.get())
+        assertEquals(listOf(location, location), used.toList())
+    }
+
+    fun testLoadWithoutMoonGivesNotFoundAndRunsNoCommand() {
+        val examined = listOf(Path.of("/a/moon"))
+        val calls = AtomicInteger()
+        service.findExecutable = { _, _ -> MoonExecutableSearch(null, examined) }
+        service.queryProjects = { calls.incrementAndGet(); CliResult.Success(recorded) }
+        service.taskGraph = { calls.incrementAndGet(); CliResult.Success("{}") }
+        service.refresh()
+        service.awaitState(TasksState.MoonFailed(MoonFailure.NotFound(examined)))
+        assertEquals(0, calls.get())
+    }
+
+    fun testLoadFindsMoonWithThePathFromTheSettings() {
+        project.service<MoonSettings>().executablePath = "bin/moon"
+        val paths = CopyOnWriteArrayList<String>()
+        service.findExecutable = { path, _ -> paths.add(path); MoonExecutableSearch(TEST_MOON, emptyList()) }
+        service.loadRecorded()
+        assertEquals(listOf("bin/moon"), paths.toList())
+        assertEquals(location.copy(settingsPath = "bin/moon"), executables.lastSuccessfulLoad())
+    }
+
+    fun testNoLoadGivesNoLocation() {
+        assertNull(executables.lastSuccessfulLoad())
+    }
+
+    fun testSuccessfulLoadSetsTheLocation() {
+        service.loadRecorded()
+        assertEquals(location, executables.lastSuccessfulLoad())
+    }
+
+    fun testFailedRefreshKeepsTheLocationOfTheLastLoad() {
+        service.loadStale()
+        assertEquals(location, executables.lastSuccessfulLoad())
+    }
+
+    fun testNoWorkspaceRemovesTheLocation() {
+        service.loadRecorded()
+        service.loadNoWorkspace()
+        assertNull(executables.lastSuccessfulLoad())
+    }
+
+    fun testChangeOfThePathInTheSettingsHidesTheLocation() {
+        service.loadRecorded()
+        val settings = project.service<MoonSettings>()
+        settings.executablePath = "bin/moon"
+        assertNull(executables.lastSuccessfulLoad())
+        // The service keeps the location. The location agrees with the settings again, thus the service gives it.
+        settings.executablePath = ""
+        assertEquals(location, executables.lastSuccessfulLoad())
+    }
+
+    fun testExecutableForTheRootOfTheLastLoadIsTheExecutableOfTheLoad() {
+        service.loadRecorded()
+        executables.search = { _, _ -> throw AssertionError("The service must not find moon again") }
+        assertEquals(MoonExecutableSearch(TEST_MOON, emptyList()), executables.executableFor(TestData.workspaceRoot))
+    }
+
+    fun testExecutableForADifferentRootFindsMoonAgain() {
+        service.loadRecorded()
+        val other = TestData.workspaceRoot.resolve("apps")
+        val found = MoonExecutableSearch(Path.of("/other/moon"), emptyList())
+        val roots = CopyOnWriteArrayList<Path?>()
+        executables.search = { _, root -> roots.add(root); found }
+        assertEquals(found, executables.executableFor(other))
+        assertEquals(listOf<Path?>(other), roots.toList())
+    }
+
+    fun testExecutableForAfterAChangeOfThePathInTheSettingsFindsMoonWithTheNewPath() {
+        service.loadRecorded()
+        project.service<MoonSettings>().executablePath = "bin/moon"
+        val found = MoonExecutableSearch(Path.of("/new/moon"), emptyList())
+        val searches = CopyOnWriteArrayList<Pair<String, Path?>>()
+        executables.search = { path, root -> searches.add(path to root); found }
+        assertEquals(found, executables.executableFor(TestData.workspaceRoot))
+        assertEquals(listOf("bin/moon" to TestData.workspaceRoot), searches.toList())
+    }
+
+    fun testRunMoonUsesTheExecutableOfTheLastLoad() {
+        service.loadRecorded()
+        executables.search = { _, _ -> throw AssertionError("The service must not find moon again") }
+        val result = runBlocking {
+            service.runMoon(TestData.workspaceRoot) { executable, root, _ -> CliResult.Success("$executable|$root") }
+        }
+        assertEquals(CliResult.Success("$TEST_MOON|${TestData.workspaceRoot}"), result)
+    }
+
+    fun testErrorOfTheSearchGivesUnexpectedError() {
+        service.findExecutable = { _, _ -> throw IllegalStateException("search failed") }
+        service.refresh()
+        service.awaitState(TasksState.UnexpectedError)
+    }
+
+    fun testErrorOfTheSearchAfterALoadGivesStaleAndKeepsTheLocation() {
+        service.loadRecorded()
+        service.findExecutable = { _, _ -> throw IllegalStateException("search failed") }
+        service.refresh()
+        service.awaitState(TasksState.Stale(loaded, TasksState.UnexpectedError))
+        assertEquals(location, executables.lastSuccessfulLoad())
     }
 }

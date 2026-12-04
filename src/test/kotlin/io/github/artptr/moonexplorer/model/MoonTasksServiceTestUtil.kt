@@ -4,6 +4,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.artptr.moonexplorer.cli.CliResult
+import io.github.artptr.moonexplorer.cli.MoonExecutableSearch
 import io.github.artptr.moonexplorer.schema.MoonSchemaService
 import io.github.artptr.moonexplorer.schema.prepareForTests
 import io.github.artptr.moonexplorer.settings.MoonSettings
@@ -67,8 +68,15 @@ fun resetWithTimeout(timeout: Duration = 10.seconds, reset: suspend () -> Unit) 
 }
 
 /**
+ * The executable that [prepareForTests] gives to the loads. The file does not exist. Thus a new search cannot give this path,
+ * and a test can see if a command uses the executable of the last load.
+ */
+val TEST_MOON: Path get() = TestData.workspaceRoot.resolve("node_modules/.bin/test-moon")
+
+/**
  * Removes the state and the load of the previous test. The light project is the same for all tests.
- * Then sets the test workspace and the recorded output of `moon query projects` and `moon task-graph`. Thus the tests do not start moon.
+ * Then sets the test workspace, the executable [TEST_MOON], and the recorded output of `moon query projects` and `moon task-graph`.
+ * Thus the tests do not start moon.
  * The tests that need other output change these values. Call [MoonTasksService.resetForTests] in tearDown, or use [MoonTasksServiceTestCase].
  */
 fun MoonTasksService.prepareForTests() {
@@ -77,6 +85,7 @@ fun MoonTasksService.prepareForTests() {
     resetWithTimeout { resetForTests() }
     awaitRunMarkersRefresher()
     projectDir = { TestData.workspace.toPath() }
+    findExecutable = { _, _ -> MoonExecutableSearch(TEST_MOON, emptyList()) }
     queryProjects = { CliResult.Success(TestData.recorded("query-projects.json")) }
     taskGraph = { CliResult.Success(TestData.recorded("task-graph.json")) }
 }
