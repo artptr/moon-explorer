@@ -12,8 +12,8 @@ import io.github.artptr.moonexplorer.model.hasWorkspace
 /**
  * Opens **Run Anything** with the text `moon `. Then **Run Anything** shows the completion of [MoonRunAnythingProvider].
  * The Gradle plugin uses the same method for its action **Execute Gradle Task**.
- * The action is available if the plugin did not find that the IDE project has no moon workspace ([hasWorkspace]),
- * the same as the moon commands in **Run Anything**.
+ * The action is available in all states except one: the plugin found that the IDE project has no moon workspace ([hasWorkspace]).
+ * The moon commands in **Run Anything** use the same rule.
  * Thus the action is also available during the first load, after a failure, and if the workspace has no tasks.
  * Then the list shows no targets, but the user can type other moon commands, for example to repair the workspace.
  */
