@@ -266,7 +266,7 @@ class MoonTasksPanel(private val project: Project) : SimpleToolWindowPanel(true,
         val previous = shown
         this.state = state
         // Stop the loading indicator first. Thus an error in the code below does not keep the indicator visible.
-        if (state is TasksState.Loading) loadingPanel.startLoading() else loadingPanel.stopLoading()
+        if (state.isLoading) loadingPanel.startLoading() else loadingPanel.stopLoading()
         // During a load, the tree usually shows the last successful load already. If the panel opens during a load, this code shows it.
         val last = state.lastLoaded
         when {

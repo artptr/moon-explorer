@@ -57,7 +57,7 @@ class ExecuteMoonTaskActionTest : MoonTasksServiceTestCase() {
         assertAgree("loaded")
         service.loadStale("bad config")
         assertAgree("stale")
-        service.startEndlessRefresh()
+        assertTrue(service.startEndlessRefresh().isLoading)
         assertAgree("refresh")
     }
 

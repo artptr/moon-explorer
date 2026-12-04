@@ -56,7 +56,7 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
      */
     override fun findMatchingValue(dataContext: DataContext, pattern: String): String? {
         if (ParametersListUtil.parse(pattern).firstOrNull() != HELP_COMMAND) return null
-        return pattern.takeIf { hasWorkspace(tasksState(dataContext)) }
+        return pattern.takeIf { acceptsMoonCommands(tasksState(dataContext)) }
     }
 
     /**
@@ -67,7 +67,7 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
      */
     override fun suggestCompletionVariants(dataContext: DataContext, commandLine: CommandLine): Sequence<String> {
         val state = tasksState(dataContext)
-        if (!hasWorkspace(state)) return emptySequence()
+        if (!acceptsMoonCommands(state)) return emptySequence()
         val targets = state?.loadedTasks?.allTasks.orEmpty().asSequence().map { it.target }
         return when (commandLine.completedParameters) {
             emptyList<String>() -> sequenceOf(RUN_COMMAND) + targets.map { "$RUN_COMMAND $it" }
@@ -100,7 +100,7 @@ class MoonRunAnythingProvider : RunAnythingCommandLineProvider() {
      * Tells if the provider completes and runs moon commands for [state]. The value is false if there is no IDE project.
      * For an IDE project, the provider uses [TasksState.hasWorkspace], the same as [ExecuteMoonTaskAction].
      */
-    private fun hasWorkspace(state: TasksState?): Boolean = state?.hasWorkspace == true
+    private fun acceptsMoonCommands(state: TasksState?): Boolean = state?.hasWorkspace == true
 
     internal companion object {
         const val HELP_COMMAND = "moon"
