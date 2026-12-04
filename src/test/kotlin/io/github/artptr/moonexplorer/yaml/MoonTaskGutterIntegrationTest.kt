@@ -5,8 +5,10 @@ import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.RunConfigurationProducer
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
@@ -125,6 +127,18 @@ class MoonTaskGutterIntegrationTest : MoonTasksServiceTestCase() {
     fun testProjectFileWithTheYamlExtensionAndAQuotedKeyHasRunIcons() {
         load(listOf("build", "lint"))
         open("app/moon.yaml")
+        assertEquals(listOf("Run 'app:build'", "Run 'app:lint'"), tooltips())
+    }
+
+    fun testProjectFileWithADifferentCaseHasRunIcons() {
+        // moon reads `Moon.yaml` only if the file system ignores the case of names.
+        if (SystemInfo.isFileSystemCaseSensitive) return
+        // Rename the file with the VFS. Thus the VFS does not keep the old name.
+        val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("app/moon.yaml")) ?: error("No file app/moon.yaml")
+        WriteAction.runAndWait<Exception> { file.rename(this, "Moon.yaml") }
+        load(listOf("build", "lint"))
+        open("app/Moon.yaml")
+        assertEquals("Moon.yaml", myFixture.file.virtualFile.name)
         assertEquals(listOf("Run 'app:build'", "Run 'app:lint'"), tooltips())
     }
 

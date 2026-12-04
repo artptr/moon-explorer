@@ -1,6 +1,8 @@
 package io.github.artptr.moonexplorer.cli
 
+import com.intellij.openapi.util.SystemInfo
 import io.github.artptr.moonexplorer.testData.TestData
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -43,5 +45,14 @@ class MoonWorkspaceLocatorTest {
         root.resolve(".moon").mkdirs()
         root.resolve(".moon/workspace.pkl").writeText("")
         assertEquals(root.toPath().toAbsolutePath().normalize(), MoonWorkspaceLocator.findWorkspaceRoot(root.toPath()))
+    }
+
+    @Test
+    fun configFileHasTheNameOnTheDisk() {
+        val dir = temp.newFolder("case").toPath()
+        Files.writeString(dir.resolve("Moon.yml"), "")
+        // Path.equals compares the names with the case. Thus the found path must have the name on the disk.
+        val expected = if (SystemInfo.isFileSystemCaseSensitive) null else "Moon.yml"
+        assertEquals(expected, MoonWorkspaceLocator.findConfigFile(dir, MoonWorkspaceLocator.PROJECT_CONFIG)?.fileName?.toString())
     }
 }

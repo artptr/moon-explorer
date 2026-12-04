@@ -1,6 +1,8 @@
 package io.github.artptr.moonexplorer.cli
 
+import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 
 /** Finds the root directory of a moon workspace. */
@@ -30,9 +32,21 @@ object MoonWorkspaceLocator {
     /**
      * Gives the file `<baseName>.<ext>` in [dir] with the first extension of [CONFIG_FILE_EXTENSIONS] that exists, for example `moon.yml`.
      * Gives null if no file exists. Call this function on a background thread.
+     *
+     * If the file system ignores the case of names, the name of the file on the disk can be different, for example `Moon.yml`.
+     * Then the function gives the name on the disk. The paths of the VFS also have this name, and [Path.equals] compares the names with the case.
+     * Thus the editor finds the file in the loaded data. The function does not change [dir] and does not follow a symbolic link.
      */
     internal fun findConfigFile(dir: Path, baseName: String): Path? =
-        CONFIG_FILE_EXTENSIONS.asSequence().map { dir.resolve("$baseName.$it") }.firstOrNull(Files::isRegularFile)
+        CONFIG_FILE_EXTENSIONS.asSequence().map { dir.resolve("$baseName.$it") }.firstOrNull(Files::isRegularFile)?.let { file ->
+            val name = try {
+                file.toRealPath(LinkOption.NOFOLLOW_LINKS).fileName
+            } catch (_: IOException) {
+                // The file was deleted after the check. The next load finds the files again.
+                null
+            }
+            name?.let(dir::resolve) ?: file
+        }
 
     private fun isWorkspaceRoot(dir: Path): Boolean {
         val moonDir = dir.resolve(MOON_DIR)

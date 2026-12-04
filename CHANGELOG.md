@@ -20,6 +20,7 @@
 - The plugin operates with moon 2.0.0 and later versions. Before this change, the hints in the moon configuration files did not show the task dependents with moon 2.0 and 2.1.
 - On macOS and Windows, the tool window shows the new tasks after a change of `Moon.yml` or of `.moon/Workspace.yml`. These file systems ignore the case of names, and moon reads these files. Before this change, the plugin did not refresh the tasks after a change of a configuration file with a name in a different case.
 - On macOS and Windows, the moon configuration files get their JSON schemas even if the names have a different case, for example `Moon.yml` or `.moon/Workspace.yml`. These file systems ignore the case of names, and moon reads these files. Before this change, these files got no schema.
+- On macOS and Windows, the editor shows the run icons and the hints of the tasks in `Moon.yml`. These file systems ignore the case of names, and moon reads this file. Before this change, a project file with a name in a different case had no run icons, no Code Vision hints, and no inheritance icons.
 
 ## [0.6.0] - 2026-11-27
 
