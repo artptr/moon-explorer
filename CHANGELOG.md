@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
 ### Added
 
 - You can pin tasks. To pin tasks, right-click one or more tasks in the **Moon** tool window. Then click **Pin Task**. The tree shows the pinned tasks in the node **Pinned** at the top, above the category nodes, in all group modes. The node shows the target and the description of each task, in alphabetical sequence. A pinned task also stays at its usual location. To remove a task from the node, click **Unpin Task**.
@@ -132,7 +134,8 @@
 - **Group By** control in the toolbar of the **Moon** tool window. The tree puts the tasks into groups by project, by task name, or by `stack`. The plugin keeps the selected mode.
 - Speed search in the tree of the **Moon** tool window. Select the tree. Then type text to find a task by its ID, its project, or its description.
 
-[Unreleased]: https://github.com/artptr/moon-explorer/compare/0.6.0...HEAD
+[Unreleased]: https://github.com/artptr/moon-explorer/compare/0.7.0...HEAD
+[0.7.0]: https://github.com/artptr/moon-explorer/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/artptr/moon-explorer/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/artptr/moon-explorer/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/artptr/moon-explorer/compare/0.3.0...0.4.0
