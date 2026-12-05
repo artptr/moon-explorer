@@ -5,8 +5,10 @@ import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.RunConfigurationProducer
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
@@ -125,6 +127,39 @@ class MoonTaskGutterIntegrationTest : MoonTasksServiceTestCase() {
     fun testProjectFileWithTheYamlExtensionAndAQuotedKeyHasRunIcons() {
         load(listOf("build", "lint"))
         open("app/moon.yaml")
+        assertEquals(listOf("Run 'app:build'", "Run 'app:lint'"), tooltips())
+    }
+
+    /**
+     * Renames `app/moon.yaml` to `Moon.yaml` with the VFS. Thus the VFS does not keep the old name.
+     * moon reads `Moon.yaml` only if the file system ignores the case of names. Gives false if the file system does not ignore the case.
+     */
+    private fun renameProjectFileToADifferentCase(): Boolean {
+        if (SystemInfo.isFileSystemCaseSensitive) return false
+        val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("app/moon.yaml")) ?: error("No file app/moon.yaml")
+        WriteAction.runAndWait<Exception> { file.rename(this, "Moon.yaml") }
+        return true
+    }
+
+    fun testProjectFileWithADifferentCaseHasRunIcons() {
+        if (!renameProjectFileToADifferentCase()) return
+        load(listOf("build", "lint"))
+        open("app/Moon.yaml")
+        assertEquals("Moon.yaml", myFixture.file.virtualFile.name)
+        assertEquals(listOf("Run 'app:build'", "Run 'app:lint'"), tooltips())
+    }
+
+    fun testLoadAnalyzesTheOpenProjectFileWithADifferentCaseAgain() {
+        if (!renameProjectFileToADifferentCase()) return
+        load(listOf("build"))
+        open("app/Moon.yaml")
+        assertEquals(listOf("Run 'app:build'"), tooltips())
+        val psiFile = myFixture.file
+
+        // The refresher must find the open file with the name on the disk and start the analysis again.
+        restarted.clear()
+        load(listOf("build", "lint"))
+        PlatformTestUtil.waitWithEventsDispatching("The refresher did not restart the analysis", { psiFile in restarted }, 10)
         assertEquals(listOf("Run 'app:build'", "Run 'app:lint'"), tooltips())
     }
 
