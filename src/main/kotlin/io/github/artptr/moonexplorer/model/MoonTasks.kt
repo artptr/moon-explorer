@@ -51,7 +51,7 @@ data class InheritedTasksFilter(
     val rename: Map<String, String> = emptyMap(),
 ) {
     /** Gives the task ID in the project for the global task [globalId], or null if the project does not inherit the task. */
-    fun localId(globalId: String): String? {
+    private fun localId(globalId: String): String? {
         if (include?.contains(globalId) == false || globalId in exclude) return null
         return rename[globalId] ?: globalId
     }

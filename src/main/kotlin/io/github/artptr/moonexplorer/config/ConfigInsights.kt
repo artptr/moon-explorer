@@ -19,16 +19,12 @@ import java.nio.file.Path
 data class HintItem(val text: String, val target: SourceFile?, val group: String? = null, val secondary: String? = null)
 
 /**
- * The list that a hint or a gutter icon opens. The function [items] makes the items each time the IDE calls it.
+ * The list that a hint or a gutter icon opens. The property [items] is the function that makes the items. It makes them each time the IDE calls it.
  * Thus a pass of the analysis does not make the items. The hints call [items] only when the user clicks a hint.
- * The class contains no PSI. Thus the IDE can keep it after the file changes. The function [makeItems] must not keep PSI.
+ * The class contains no PSI. Thus the IDE can keep it after the file changes. The function in [items] must not keep PSI.
  * Thus the lists of [ConfigInsights] come from the top-level functions of this file. These functions cannot keep the insights.
  */
-class HintList(val title: String, private val makeItems: () -> List<HintItem>) {
-
-    /** Makes the items of the list. */
-    fun items(): List<HintItem> = makeItems()
-}
+class HintList(val title: String, val items: () -> List<HintItem>)
 
 /**
  * A Code Vision hint on the line of [element]. [label] is the name of the hint when the IDE joins it with other hints on one line.
@@ -49,13 +45,15 @@ class ConfigGutterMark(val element: PsiElement, val tooltip: String, val list: H
  * [syntax] contains PSI. Use this class only in a read action. Only [configInsights] keeps it, in a cached value of the file.
  * The lists of the hints do not use this class. Thus a click lambda keeps only the state, a path or a project ID, and a task ID.
  */
-class ConfigInsights internal constructor(private val syntax: ConfigSyntax, private val state: TasksState.Loaded, private val file: Path) {
+class ConfigInsights internal constructor(
+    private val syntax: ConfigSyntax,
+    private val state: TasksState.Loaded,
+    private val file: Path,
+    private val global: FileInheritance? = state.inheritanceIndex.file(file),
+    private val projectId: String? = state.inheritanceIndex.projectOfFile(file),
+) {
 
     private val index = state.inheritanceIndex
-
-    private val global: FileInheritance? = index.file(file)
-
-    private val projectId: String? = index.projectOfFile(file)
 
     /** The global tasks that the project of this file can inherit, from `inherited.layers`. The value is null if the file is not the configuration file of a project with data. */
     private val layers: Map<String, List<String>>? = projectId?.let { state.tasks.taskConfigs[it]?.layers }
@@ -306,6 +304,8 @@ fun configInsights(file: PsiFile): ConfigInsights? {
 /** Gives the insights of [file] with [state]. Gives null if [state] does not contain the file, or if no converter can read the file. */
 private fun insightsOf(file: PsiFile, state: TasksState.Loaded): ConfigInsights? {
     val path = file.originalFile.virtualFile?.configFilePath() ?: return null
-    if (state.inheritanceIndex.file(path) == null && state.inheritanceIndex.projectOfFile(path) == null) return null
-    return configSyntax(file)?.let { ConfigInsights(it, state, path) }
+    val global = state.inheritanceIndex.file(path)
+    val projectId = state.inheritanceIndex.projectOfFile(path)
+    if (global == null && projectId == null) return null
+    return configSyntax(file)?.let { ConfigInsights(it, state, path, global, projectId) }
 }
