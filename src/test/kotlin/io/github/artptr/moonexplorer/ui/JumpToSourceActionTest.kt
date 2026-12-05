@@ -16,6 +16,7 @@ import io.github.artptr.moonexplorer.model.*
 import io.github.artptr.moonexplorer.testData.TestData
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.JLabel
 
 class JumpToSourceActionTest : BasePlatformTestCase() {
@@ -67,9 +68,13 @@ class JumpToSourceActionTest : BasePlatformTestCase() {
         waitForAction()
     }
 
+    /** Waits until the coroutine of the action completes. If the coroutine fails, the test fails with its exception. */
     private fun waitForAction() {
         val job = action.lastJob ?: return
+        val failure = AtomicReference<Throwable?>()
+        job.invokeOnCompletion(failure::set)
         PlatformTestUtil.waitWithEventsDispatching("The action did not complete", { job.isCompleted }, 10)
+        failure.get()?.let { throw AssertionError("The action failed", it) }
     }
 
     /** Gives the path of the file in the editor from the workspace root, and the line of the caret. */

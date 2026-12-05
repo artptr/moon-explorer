@@ -1,7 +1,8 @@
 package io.github.artptr.moonexplorer.config
 
 import com.intellij.openapi.application.EDT
-import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.ReadConstraint
+import com.intellij.openapi.application.constrainedReadAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
@@ -30,18 +31,20 @@ internal fun openConfigTarget(project: Project, target: SourceFile) {
 internal suspend fun openConfigFile(project: Project, target: SourceFile) {
     val file = withContext(Dispatchers.IO) { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target.path) }
         ?.takeUnless { it.isDirectory } ?: return
-    val offset = target.taskId?.let { taskId -> readAction { taskKeyOffset(project, file, taskId) } } ?: 0
+    // The read action starts after the IDE commits the documents. Thus the PSI contains the changes that the user typed.
+    val offset = target.taskId?.let { taskId ->
+        constrainedReadAction(ReadConstraint.withDocumentsCommitted(project)) { taskKeyOffset(project, file, taskId) }
+    } ?: 0
     withContext(Dispatchers.EDT) {
         OpenFileDescriptor(project, file, offset).navigate(true)
     }
 }
 
 /**
- * Gives the offset of the task key [taskId] in [file], or null if the file does not contain the key. Call this function in a read action.
- * First, the function finds the key with the converter of the file. If the converter does not find the key, the function does a text search in the document.
- * The text search finds the key in these conditions:
- * - The YAML plugin is not active. Then no converter reads YAML.
- * - The user typed the key a short time before. The document contains the changes that the user did not save, but the PSI can be older.
+ * Gives the offset of the task key [taskId] in [file], or null if the file does not contain the key.
+ * Call this function in a read action, after the IDE commits the documents.
+ * First, the function finds the key with the converter of the file. If the converter cannot read the file or does not find the key,
+ * the function does a text search in the document. For example, if the YAML plugin is not active, no converter reads YAML.
  */
 private fun taskKeyOffset(project: Project, file: VirtualFile, taskId: String): Int? =
     PsiManager.getInstance(project).findFile(file)?.let { taskKeyElement(it, taskId) }?.textOffset
