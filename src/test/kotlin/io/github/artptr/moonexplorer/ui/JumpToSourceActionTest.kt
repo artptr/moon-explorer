@@ -7,6 +7,7 @@ import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -15,6 +16,7 @@ import io.github.artptr.moonexplorer.model.*
 import io.github.artptr.moonexplorer.testData.TestData
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.JLabel
 
 class JumpToSourceActionTest : BasePlatformTestCase() {
@@ -66,9 +68,13 @@ class JumpToSourceActionTest : BasePlatformTestCase() {
         waitForAction()
     }
 
+    /** Waits until the coroutine of the action completes. If the coroutine fails, the test fails with its exception. */
     private fun waitForAction() {
         val job = action.lastJob ?: return
+        val failure = AtomicReference<Throwable?>()
+        job.invokeOnCompletion(failure::set)
         PlatformTestUtil.waitWithEventsDispatching("The action did not complete", { job.isCompleted }, 10)
+        failure.get()?.let { throw AssertionError("The action failed", it) }
     }
 
     /** Gives the path of the file in the editor from the workspace root, and the line of the caret. */
@@ -95,15 +101,17 @@ class JumpToSourceActionTest : BasePlatformTestCase() {
     private val tempProject = MoonProject("a", listOf(MoonTask("build", "a:build", null)))
 
     /**
-     * Loads [tempProject] in the directory `apps/a` of a temporary workspace. If [withConfigFile] is true, the directory contains `moon.yml`.
-     * Gives the state and the path of `moon.yml`.
+     * Loads [tempProject] in the directory `apps/a` of a temporary workspace. If [withConfigFile] is true, the directory contains `moon.yml` with [text].
+     * The task `build` of the project is in `moon.yml`. Gives the state and the path of `moon.yml`.
      */
-    private fun loadTempProject(withConfigFile: Boolean = true): Pair<TasksState.Loaded, Path> {
+    private fun loadTempProject(withConfigFile: Boolean = true, text: String = "tasks:\n"): Pair<TasksState.Loaded, Path> {
         // The JVM deletes the directory when the tests complete.
         val root = FileUtil.createTempDirectory("moon-explorer-test", null, true).toPath()
+        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
         val file = Files.createDirectories(root.resolve("apps/a")).resolve("moon.yml")
-        if (withConfigFile) Files.writeString(file, "tasks:\n")
-        return TestData.loadedState(WorkspaceTasks(listOf(tempProject), listOf(ProjectSource("a", "apps/a"))), root) to file
+        if (withConfigFile) Files.writeString(file, text)
+        val tasks = WorkspaceTasks(listOf(tempProject), listOf(ProjectSource("a", "apps/a")), mapOf("a" to TaskConfigs(ownTasks = setOf("build"))))
+        return TestData.loadedState(tasks, root) to file
     }
 
     fun testNotAvailableForAProjectWithoutConfigFile() {
@@ -150,6 +158,14 @@ class JumpToSourceActionTest : BasePlatformTestCase() {
     fun testProjectOpensTheProjectConfigFileAtTheFirstLine() {
         perform(moonProject = project("web"))
         assertEquals("apps/web/moon.yml" to 0, openedFileAndLine())
+    }
+
+    fun testOwnTaskInAFlowMappingOpensTheProjectConfigFileAtTheTaskKey() {
+        // The text search does not read a flow mapping. The converter reads it.
+        val text = "tasks: {lint: {command: 'x'}, build: {command: 'y'}}\n"
+        val loaded = loadTempProject(text = text).first
+        perform(tempProject.tasks.single(), shown = loaded)
+        assertEquals(text.indexOf("build"), FileEditorManager.getInstance(project).selectedTextEditor!!.caretModel.offset)
     }
 
     fun testTaskKeyThatIsNotFoundOpensTheFirstLine() {

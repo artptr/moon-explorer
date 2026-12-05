@@ -4,13 +4,10 @@ import com.intellij.codeInsight.codeVision.settings.CodeVisionGroupSettingProvid
 import com.intellij.codeInsight.codeVision.ui.model.ClickableTextCodeVisionEntry
 import com.intellij.codeInsight.hints.codeVision.DaemonBoundCodeVisionProvider
 import com.intellij.openapi.extensions.ExtensionPointName
-import com.intellij.openapi.fileEditor.FileEditorManager
-import com.intellij.testFramework.PlatformTestUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.model.*
 import io.github.artptr.moonexplorer.testData.TestData
-import kotlinx.coroutines.launch
 
 class ConfigInsightsTest : MoonTasksServiceTestCase() {
 
@@ -482,15 +479,6 @@ class ConfigInsightsTest : MoonTasksServiceTestCase() {
         val items = listOf(HintItem("a", null, "ui:build"), HintItem("b", null, "ui:build"), HintItem("a", null, "web:build"))
         val step = HintListStep("title", items) { }
         assertEquals(listOf("ui:build", null, "web:build"), items.map { step.getSeparatorAbove(it)?.text })
-    }
-
-    fun testOpensTheTaskKeyWithTheConverter() {
-        val text = TestData.workspaceText("apps/web/moon.yml")
-        // The test runs on the EDT. Thus it dispatches the events until the coroutine completes. The function needs the EDT at its end.
-        val job = service.scope.launch { openConfigFile(project, SourceFile(TestData.workspacePath("apps/web/moon.yml"), "lint")) }
-        PlatformTestUtil.waitWithEventsDispatching("The file did not open", { job.isCompleted }, 10)
-        val editor = FileEditorManager.getInstance(project).selectedTextEditor!!
-        assertEquals(text.indexOf("\n  lint:") + 3, editor.caretModel.offset)
     }
 
     private companion object {

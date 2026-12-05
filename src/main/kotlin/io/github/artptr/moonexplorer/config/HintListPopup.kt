@@ -1,25 +1,14 @@
 package io.github.artptr.moonexplorer.config
 
-import com.intellij.openapi.application.EDT
-import com.intellij.openapi.application.readAction
-import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.OpenFileDescriptor
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.ui.popup.ListPopupStepEx
 import com.intellij.openapi.ui.popup.ListSeparator
 import com.intellij.openapi.ui.popup.PopupStep
 import com.intellij.openapi.ui.popup.util.BaseListPopupStep
-import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.psi.PsiManager
 import com.intellij.ui.awt.RelativePoint
 import com.intellij.util.ui.StatusText
-import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.SourceFile
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.awt.event.MouseEvent
 import java.util.*
 
@@ -67,27 +56,4 @@ internal fun showHintList(editor: Editor, title: String, items: List<HintItem>, 
     val project = editor.project ?: return
     val popup = JBPopupFactory.getInstance().createListPopup(HintListStep(title, items) { openConfigTarget(project, it) })
     if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(editor)
-}
-
-/** Starts to open [target] on a background thread. Refer to [openConfigFile]. */
-internal fun openConfigTarget(project: Project, target: SourceFile) {
-    project.service<MoonTasksService>().scope.launch { openConfigFile(project, target) }
-}
-
-/**
- * Opens [target] in the editor. If [SourceFile.taskId] is not null, the editor shows the task key. The function finds it with the converter of the file.
- * If the file has no converter or does not contain the key, the editor shows the first line.
- * If the file is now missing or is a directory, the function does nothing.
- */
-internal suspend fun openConfigFile(project: Project, target: SourceFile) {
-    val file = withContext(Dispatchers.IO) { LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target.path) }
-        ?.takeUnless { it.isDirectory } ?: return
-    val offset = target.taskId?.let { taskId ->
-        readAction {
-            PsiManager.getInstance(project).findFile(file)?.let { taskKeyElement(it, taskId) }?.textOffset
-        }
-    } ?: 0
-    withContext(Dispatchers.EDT) {
-        OpenFileDescriptor(project, file, offset).navigate(true)
-    }
 }
