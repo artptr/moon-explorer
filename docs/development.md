@@ -118,6 +118,9 @@ At the end, the script removes `workspace/.moon/cache/`. Thus the sandbox IDE do
 The output of `moon query projects` and `moon task-graph --json` can contain the absolute path of each project. The script replaces the path of the workspace with `/workspace`.
 The script stops with an error if a recorded file contains the path of the repository on your computer.
 
+moon writes `"windowsShell": "pwsh"` in the task options only if PowerShell 7 (`pwsh`) is on the computer. If PowerShell 7 is not on the computer, moon writes `"windowsShell": "powershell"`.
+The script replaces `"powershell"` with `"pwsh"` in this setting. Thus the recorded files are the same on all computers.
+
 The test data is an input of the Gradle task `test`. Thus Gradle runs the tests again when the test data changes.
 The input is each file in `src/test/testData/` that Git does not ignore. Gradle gets this list from `git ls-files`.
 Thus the files that tools make in the test workspace, for example `node_modules/` and `.moon/cache/`, are not inputs.
