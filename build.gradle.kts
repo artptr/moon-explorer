@@ -19,6 +19,11 @@ kotlin {
     compilerOptions {
         // Do not add bridge methods for the default methods of platform interfaces.
         jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY)
+        // The plugin uses the Kotlin standard library of the IDE. IntelliJ IDEA 2025.3 contains version 2.2.
+        // Thus the compiled code must not use the API of a newer version.
+        // When you change platformVersion, use the version of the standard library of that IDE.
+        // Refer to https://jb.gg/intellij-platform-kotlin-stdlib.
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
     }
 }
 
