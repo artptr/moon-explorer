@@ -231,7 +231,9 @@ If `platformVersion` is not a fixed version number, the `Build` workflow stops w
 
 ## 6. Do a check of the documentation
 
-Run `vale .`.
+1. Run `vale sync`. This command downloads the YAML grammar to `.vale/styles/config/grammars/`. Do this step one time only.
+2. Run `vale .`.
+
 Vale examines the Markdown files and the comments in `.github/workflows/*.yml`.
 Vale does not examine the files in `.claude/worktrees/`.
 Claude Code makes a git worktree in this directory for each separate session.

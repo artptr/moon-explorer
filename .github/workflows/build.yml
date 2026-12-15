@@ -11,6 +11,7 @@
 #
 # A push to 'main' and a pull request start the workflow.
 # A push that changes only documentation does not start the workflow. Refer to the 'paths' filter below.
+#
 # Each pull request starts the workflow. If the pull request changes only documentation, the other jobs do not run.
 # The job 'result' gives one result for the workflow. This job is a necessary check in the ruleset of 'main'. Refer to section 7 of docs/development.md.
 #
@@ -24,6 +25,7 @@ on:
     branches: [ main ]
     # The workflow does not start if the change has only documentation files.
     # You cannot add files back to a 'paths-ignore' filter. Thus the filter uses 'paths' with '!' patterns.
+    #
     # A later pattern has priority over an earlier pattern. The Gradle build reads CHANGELOG.md. Thus the filter includes CHANGELOG.md.
     # The filter includes 'src/**' again. Thus a future Markdown file in 'src/' also starts the workflow.
     paths:
@@ -52,6 +54,7 @@ concurrency:
 jobs:
 
   # Find the changed files of a pull request. If all files are documentation, the output 'code' is false. Then the jobs below do not run.
+  #
   # The patterns are the same as in the 'paths' filter for 'push'. If you change one list, also change the other list.
   # On a push to 'main', the 'paths' filter does this work. Then the output is true.
   changes:
@@ -287,6 +290,7 @@ jobs:
         run: df -h /
 
   # Give one result for the workflow. This job is a necessary check in the ruleset of 'main'. Because of the job 'changes', the jobs above possibly do not run.
+  #
   # A matrix job that does not run gives one check with the name 'Test (${{ matrix.os }})'. Thus the 'test' jobs cannot be necessary checks.
   # A job that did not run because of the job 'changes' has the result 'skipped'. This result is correct.
   result:
