@@ -73,6 +73,13 @@ done
 mkdir -p "$tmp/out/schemas"
 cp "$workspace/.moon/cache/schemas/"*.json "$tmp/out/schemas/"
 
+# moon writes the Windows shell "pwsh" only if PowerShell 7 is on the computer. If PowerShell 7 is not on the computer, moon writes "powershell".
+# Replace "powershell" with "pwsh". Thus the recorded files are the same on all computers.
+for file in "$tmp/out"/*.json; do
+  sed 's/"windowsShell": *"powershell"/"windowsShell": "pwsh"/g' "$file" > "$file.tmp"
+  mv "$file.tmp" "$file"
+done
+
 # The recorded files must not contain paths of this computer.
 if grep -rqF "$root" "$tmp/out"; then
   echo "error: the recorded files contain the path $root" >&2
