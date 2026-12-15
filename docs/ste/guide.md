@@ -59,8 +59,9 @@ STE applies to these texts:
 The Vale tool checks some STE rules. The rules are in `.vale/styles/STE/`.
 
 1. Install Vale. Refer to <https://vale.sh/docs/install>.
-2. Run `vale .` from the root directory of the repository.
-3. Correct all errors.
+2. Run `vale sync` from the root directory of the repository. This command downloads the YAML grammar. Do this step one time only.
+3. Run `vale .` from the root directory of the repository.
+4. Correct all errors.
 
 The `Docs` workflow runs the same check on each pull request.
 

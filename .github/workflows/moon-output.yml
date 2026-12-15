@@ -113,8 +113,10 @@ jobs:
 
       # Create an issue, or update the open issue from a previous run. If the step finds a change, the step fails.
       # Thus the list of workflow runs also shows the change.
+      #
       # The issue text has a marker with the moon version. The step adds a comment only if the moon version changes.
       # Thus each new moon version causes one notification, not one notification each week.
+      #
       # A manual run on a different branch writes only the job summary. Thus the issue shows only the result for 'main'.
       # A cancelled run does not report, because its results are not complete.
       - name: Report

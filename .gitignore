@@ -14,3 +14,4 @@ CLAUDE.local.md
 .vale/styles/*
 !.vale/styles/STE/
 !.vale/styles/config/
+.vale/styles/config/grammars/
