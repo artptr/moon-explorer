@@ -15,17 +15,23 @@ object MainSources {
     /** Gives the directory of the subpackage [name] of the plugin. */
     fun packageDir(name: String) = File(pluginDir, name)
 
-    /** Gives all Kotlin files in [dir] and its subdirectories. Fails if there are no Kotlin files. */
-    fun kotlinFiles(dir: File = root): List<File> =
-        dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    /** Gives all Kotlin files in [dir]. If [recursive] is true, also in its subdirectories. Fails if there are no Kotlin files. */
+    fun kotlinFiles(dir: File = root, recursive: Boolean = true): List<File> =
+        dir.walkTopDown().maxDepth(if (recursive) Int.MAX_VALUE else 1).filter { it.isFile && it.extension == "kt" }.toList()
             .also { assertTrue("No Kotlin files in $dir", it.isNotEmpty()) }
 
     /** Gives the path of [file] from [root], with `/` as the separator. */
     fun path(file: File): String = file.relativeTo(root).invariantSeparatorsPath
 
-    /** Gives the lines of [file] that are not comments. A KDoc link to a class does not load the class. */
+    /**
+     * Gives the lines of [file] without the comments. A KDoc link to a class does not load the class.
+     * The function removes the lines of block comments and KDoc, and the end-of-line comments on lines of code.
+     */
     fun codeLines(file: File): List<String> =
-        file.readLines().filterNot { line -> line.trimStart().let { text -> COMMENT_STARTS.any(text::startsWith) } }
+        file.readLines()
+            .filterNot { line -> line.trimStart().let { it.startsWith("*") || it.startsWith("/*") } }
+            .map { it.replace(INLINE_COMMENT, "") }
 
-    private val COMMENT_STARTS = listOf("//", "/*", "*")
+    /** A block comment on one line, or a comment to the end of the line. The `:` before `//` is a URL in a string, for example `https://`. */
+    private val INLINE_COMMENT = Regex("""/\*.*?\*/|(?<!:)//.*""")
 }
