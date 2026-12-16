@@ -102,6 +102,19 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         service.awaitState(TasksState.MoonFailed(MoonFailure.Error("from apply")))
     }
 
+    fun testApplySendsOneSettingsMessageOnlyAfterAChange() {
+        var messages = 0
+        project.messageBus.connect(testRootDisposable).subscribe(MoonSettingsListener.TOPIC, MoonSettingsListener { messages++ })
+        configurable.createComponent()
+        configurable.reset()
+        assertFalse(configurable.isModified)
+        configurable.apply()
+        assertEquals("Apply without a change", 0, messages)
+        configurable.timeoutField.text = "120"
+        configurable.apply()
+        assertEquals("Apply with a change", 1, messages)
+    }
+
     fun testPathThatIsNotValidShowsAnError() {
         configurable.createComponent()
         configurable.reset()

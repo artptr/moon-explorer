@@ -28,6 +28,8 @@ import io.github.artptr.moonexplorer.model.*
 import io.github.artptr.moonexplorer.run.MoonTaskRunner
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.settings.MoonSettingsConfigurable
+import io.github.artptr.moonexplorer.settings.TaskCategory
+import io.github.artptr.moonexplorer.settings.TaskGrouping
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

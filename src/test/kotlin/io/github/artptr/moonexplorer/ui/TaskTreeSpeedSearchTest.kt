@@ -4,9 +4,9 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.speedSearch.SpeedSearchSupply
 import com.intellij.ui.treeStructure.Tree
-import io.github.artptr.moonexplorer.model.TaskCategory
-import io.github.artptr.moonexplorer.model.TaskGrouping
 import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.settings.TaskCategory
+import io.github.artptr.moonexplorer.settings.TaskGrouping
 import io.github.artptr.moonexplorer.testData.TestData
 import java.awt.event.KeyEvent
 import java.beans.PropertyChangeListener

@@ -14,16 +14,19 @@
 
 ## 2. Current structure
 
-The plugin has three layers. Each layer uses only the layer below it.
+The plugin has four layers. Each layer uses only the layers below it. The test `LayerBoundaryTest` has a table of the packages that each package can use. It finds a use of a package that is not in the table. It ignores comments.
 
 1. **UI layer** (`ui`): tool windows and actions.
 2. **Model layer** (`model`): data classes for the workspace, projects, and tasks. A service of the IDE project keeps the current model.
-3. **CLI layer** (`cli`): finds the workspace root, starts the `moon` executable, and gives its output.
+3. **Settings layer** (`settings`): the settings state, the state of the tree view, and the settings page. A service finds the `moon` executable with the settings. Refer to [ADR 0007](adr/0007-settings-package-position.md).
+4. **CLI layer** (`cli`): finds the workspace root, starts the `moon` executable, and gives its output.
 
 The model layer does not use Swing. The CLI layer does not use the IntelliJ PSI.
 The parser of the moon JSON output is in the model layer. Thus the CLI layer does not use the model classes.
 
-The `settings` package contains the settings state and the settings page.
+The `settings` package uses only the `cli` package and the root package of the plugin. Thus it does not use `model`, `run`, or `ui`.
+After Apply, the settings page sends a message on the topic `settings.MoonSettingsListener`. `model.MoonSettingsChangeListener` gets the message and loads the tasks again.
+
 The `yaml` package contains the classes that use the YAML plugin. Only this package can use the classes of `org.jetbrains.yaml`. The file `META-INF/moon-explorer-yaml.xml` registers the extensions that operate only when the YAML plugin is active. These extensions are in the packages `yaml`, `config`, and `ui`. The IDE loads this file only when the YAML plugin is active. The test `YamlImportBoundaryTest` finds a use of a YAML class in a different package.
 
 The `config` package contains the hints, the inheritance icons, and the inspection of the moon configuration files. It reads the PSI of the files with the converters.
@@ -39,6 +42,8 @@ The `schema` package contains the mapping of the moon configuration files to the
 The `json` package contains the classes that use the JSON plugin. Only this package can use the classes of `com.jetbrains.jsonSchema`. The file `META-INF/moon-explorer-json.xml` registers the extensions of this package and the startup activity of the `schema` package. The IDE loads this file only when the JSON plugin is active. The test `JsonImportBoundaryTest` finds a use of a JSON class in a different package.
 
 The `run` package contains the run configuration for moon tasks. The configuration runs this command in the workspace root: `moon run <targets> [--affected] [--force] [-- <arguments>]`. moon gives the arguments after `--` to the task command. Thus the options of moon are before `--`. The configuration also sets the environment variables of the moon process.
+
+The `run` package is not in the list of layers. It uses `model`, `settings`, and `cli`. Only `ui` uses `run`.
 
 | Component | Class | Registration |
 |-----------|-------|--------------|
@@ -56,12 +61,13 @@ The `run` package contains the run configuration for moon tasks. The configurati
 | Parser of `moon task-graph --json`. The parser reads the dependencies and the merge strategies from the key `data` | `model.TaskGraphParser` | None |
 | Index of the task inheritance and of the targets of the task keys, one index for each load. The run icons and the hints use the same index. The index does not use the task graph. When the hints show the merge strategies or the dependents, the plugin reads them from the task graph. If the task graph is not available, the merge strategies come from `moon query projects` | `model.InheritanceIndex` | None |
 | Structure of a configuration file, without the format of the file. A converter for each format makes it. Refer to ADR 0005 | `config.ConfigSyntax`, `config.ConfigConverter`, `yaml.YamlConfigConverter` | `plugin.xml` (extension point `configConverter`), `moon-explorer-yaml.xml` |
-| Category (`TaskCategory`) and main group (`TaskGrouping`) of the tree, and the action group `MoonExplorer.GroupBy` | `ui.CategoryNoneAction`, `ui.CategoryStackAction`, `ui.CategoryLayerAction`, `ui.CategoryTagAction`, `ui.GroupByProjectAction`, `ui.GroupByTaskNameAction` | `plugin.xml` |
+| Category (`settings.TaskCategory`) and main group (`settings.TaskGrouping`) of the tree, and the action group `MoonExplorer.GroupBy`. `settings.MoonSettings` keeps them in the workspace file. `ui.valuesFor` gives the category values of a project | `ui.CategoryNoneAction`, `ui.CategoryStackAction`, `ui.CategoryLayerAction`, `ui.CategoryTagAction`, `ui.GroupByProjectAction`, `ui.GroupByTaskNameAction` | `plugin.xml` |
 | Pinned tasks: the node **Pinned** at the top of the tree, and the actions **Pin Task** and **Unpin Task** in the group `MoonExplorer.TaskPopup`. `settings.MoonSettings` keeps the targets in the workspace file | `ui.PinnedNode`, `ui.UnavailableTaskNode`, `ui.PinTaskAction`, `ui.UnpinTaskAction` | `plugin.xml` |
 | Find the workspace root | `cli.MoonWorkspaceLocator` | None |
 | Find the `moon` executable | `cli.MoonExecutableLocator`, `settings.MoonExecutableService` | None (light service) |
 | Settings of the IDE project | `settings.MoonSettings` | None (light service) |
 | Settings page **Settings \| Tools \| Moon Explorer** | `settings.MoonSettingsConfigurable` | `plugin.xml` |
+| Load of the tasks after Apply on the settings page | `settings.MoonSettingsListener`, `model.MoonSettingsChangeListener` | `plugin.xml` (`projectListeners`) |
 | Run configuration type **moon** | `run.MoonRunConfigurationType`, `run.MoonRunConfiguration` | `plugin.xml` |
 | Find, make, and run a configuration for one task or for a list of targets. A saved configuration has priority over a temporary configuration. The function `editConfiguration` opens the configuration of a task in the platform dialog `RunDialog` | `run.MoonTaskRunner` | None |
 | Make the command line `moon <args>` in the workspace root, and start the moon process. The run configurations and `run.MoonCommandRunner` use it. Thus all moon commands use the same moon executable and give the same errors. A run uses the workspace root and the executable of the last successful load | `run.MoonCommandLine.kt` (`moonCommandLine`, `startMoonProcess`) | None |

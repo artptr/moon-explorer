@@ -1,9 +1,7 @@
 package io.github.artptr.moonexplorer
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Rule 2 of ADR 0006: only the package `json` uses the classes of the JSON plugin. The JSON plugin is an optional dependency.
@@ -12,19 +10,14 @@ import java.io.File
  */
 class JsonImportBoundaryTest {
 
-    /** Gradle sets the property `moonExplorer.mainSources`. Without it, the path is relative to the repository root. */
-    private val sources = File(System.getProperty("moonExplorer.mainSources") ?: "src/main/kotlin")
-
-    private val jsonPackage = File(sources, "io/github/artptr/moonexplorer/json")
+    private val jsonPackage = MainSources.packageDir("json")
 
     @Test
     fun onlyTheJsonPackageUsesJsonClasses() {
-        val files = sources.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertTrue("No Kotlin files in $sources", files.isNotEmpty())
-        val violations = files
+        val violations = MainSources.kotlinFiles()
             .filterNot { it.startsWith(jsonPackage) }
             .filter { file -> file.readLines().any { JSON_REFERENCE.containsMatchIn(it) } }
-            .map { it.relativeTo(sources).invariantSeparatorsPath }
+            .map(MainSources::path)
         assertEquals("These files use the JSON plugin or the package json outside the package json", emptyList<String>(), violations)
     }
 
