@@ -2,12 +2,12 @@ package io.github.artptr.moonexplorer.cli
 
 import com.intellij.openapi.util.SystemInfo
 import io.github.artptr.moonexplorer.testData.TestData
-import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.file.Files
 
 class MoonWorkspaceLocatorTest {
 

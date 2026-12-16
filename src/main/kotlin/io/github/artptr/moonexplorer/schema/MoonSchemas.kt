@@ -20,7 +20,8 @@ enum class MoonSchema(val id: String, val nameKey: String) {
     TOOLCHAINS("toolchains", "schema.name.toolchains"),
     EXTENSIONS("extensions", "schema.name.extensions"),
     TASKS("tasks", "schema.name.tasks"),
-    TEMPLATE("template", "schema.name.template");
+    TEMPLATE("template", "schema.name.template"),
+    ;
 
     /** The name of the schema file in `.moon/cache/schemas/` and in [REMOTE_BASE_URL], for example `project.json`. */
     val fileName: String get() = "$id.json"

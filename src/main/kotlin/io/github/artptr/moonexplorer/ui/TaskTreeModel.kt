@@ -7,7 +7,11 @@ import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.speedSearch.SpeedSearchUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.MoonIcons
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.ID_ORDER
+import io.github.artptr.moonexplorer.model.MoonProject
+import io.github.artptr.moonexplorer.model.MoonTask
+import io.github.artptr.moonexplorer.model.WorkspaceTasks
+import io.github.artptr.moonexplorer.model.targetProjectId
 import io.github.artptr.moonexplorer.settings.TaskCategory
 import io.github.artptr.moonexplorer.settings.TaskGrouping
 import javax.swing.Icon
@@ -66,6 +70,7 @@ private fun TaskCategory.valuesFor(project: MoonProject): Collection<String> = w
 private fun addGroups(parent: DefaultMutableTreeNode, projects: List<MoonProject>, grouping: TaskGrouping) {
     when (grouping) {
         TaskGrouping.PROJECT -> projects.forEach { parent.add(projectNode(it)) }
+
         TaskGrouping.TASK_NAME -> {
             projects.flatMap { it.tasks }
                 .groupBy { it.id }

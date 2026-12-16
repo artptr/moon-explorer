@@ -11,10 +11,19 @@ import io.github.artptr.moonexplorer.cli.MoonCli
 import io.github.artptr.moonexplorer.model.MoonOutputException
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.TasksState
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.TestOnly
 import java.nio.file.Files
 import java.nio.file.Path
@@ -204,6 +213,7 @@ class MoonSchemaService(private val project: Project, private val scope: Corouti
                     LOG.info("Cannot read the output of moon templates in $root", e)
                     null
                 }
+
                 else -> {
                     LOG.info("moon templates failed in $root: $result")
                     null

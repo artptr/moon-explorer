@@ -4,7 +4,15 @@ import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.testFramework.TestActionEvent
 import io.github.artptr.moonexplorer.cli.CliResult
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.isLoading
+import io.github.artptr.moonexplorer.model.loadFailed
+import io.github.artptr.moonexplorer.model.loadJson
+import io.github.artptr.moonexplorer.model.loadNoWorkspace
+import io.github.artptr.moonexplorer.model.loadRecorded
+import io.github.artptr.moonexplorer.model.loadStale
+import io.github.artptr.moonexplorer.model.startEndlessRefresh
 import io.github.artptr.moonexplorer.testData.TestData
 
 /** [TasksStateTest][io.github.artptr.moonexplorer.model.TasksStateTest] examines `hasWorkspace` for all states. Thus this test only examines some states. */

@@ -65,7 +65,10 @@ class MoonCommandLineTest : MoonTasksServiceTestCase() {
         project.service<MoonSettings>().executablePath = "bin/moon"
         val newMoon = Path.of("/new/moon")
         val searches = CopyOnWriteArrayList<Pair<String, Path?>>()
-        executables.search = { path, root -> searches.add(path to root); MoonExecutableSearch(newMoon, emptyList()) }
+        executables.search = { path, root ->
+            searches.add(path to root)
+            MoonExecutableSearch(newMoon, emptyList())
+        }
         val commandLine = commandLine()
         assertEquals(newMoon.toString(), commandLine.exePath)
         assertEquals(TestData.workspaceRoot.toFile(), commandLine.workDirectory)

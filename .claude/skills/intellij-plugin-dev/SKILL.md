@@ -65,7 +65,16 @@ Read the applicable page before you use an API that you do not know.
 2. In the sandbox IDE, open a moon workspace.
 3. Open the **Moon** tool window.
 
+## Code style
+
+1. ktlint does a check of the Kotlin code style. The task `check` runs `ktlintCheck`. Refer to `docs/adr/0008-kotlin-code-style-check.md`.
+2. The settings are in `.editorconfig`. The code style is `intellij_idea`.
+3. Do not use wildcard imports. Write one import for each name.
+4. Run `./gradlew ktlintFormat` to correct the style. Correct the other problems manually.
+5. Do not turn off a rule without a record in an issue or an ADR.
+
 ## Before you commit
 
-1. Run `./gradlew build`.
-2. If you changed `plugin.xml` or the target IDE, run `./gradlew verifyPlugin`.
+1. Run `./gradlew ktlintFormat`.
+2. Run `./gradlew build`.
+3. If you changed `plugin.xml` or the target IDE, run `./gradlew verifyPlugin`.

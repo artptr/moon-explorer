@@ -9,7 +9,26 @@ import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import io.github.artptr.moonexplorer.MoonExplorerBundle
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.FileInheritance
+import io.github.artptr.moonexplorer.model.GlobalTaskInheritance
+import io.github.artptr.moonexplorer.model.ID_ORDER
+import io.github.artptr.moonexplorer.model.InheritanceIndex
+import io.github.artptr.moonexplorer.model.InheritedTask
+import io.github.artptr.moonexplorer.model.MoonTasksService
+import io.github.artptr.moonexplorer.model.SourceFile
+import io.github.artptr.moonexplorer.model.TaskKeyTargets
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.configFilePath
+import io.github.artptr.moonexplorer.model.dependentCount
+import io.github.artptr.moonexplorer.model.dependents
+import io.github.artptr.moonexplorer.model.lastLoaded
+import io.github.artptr.moonexplorer.model.mergeStrategies
+import io.github.artptr.moonexplorer.model.projectSourceFile
+import io.github.artptr.moonexplorer.model.resolveInRoot
+import io.github.artptr.moonexplorer.model.targetProjectId
+import io.github.artptr.moonexplorer.model.targetTaskId
+import io.github.artptr.moonexplorer.model.taskSourceFiles
+import io.github.artptr.moonexplorer.model.workspacePath
 import java.nio.file.Path
 
 /**
@@ -295,7 +314,9 @@ fun configInsights(file: PsiFile): ConfigInsights? {
         val loaded = service.state.value.lastLoaded
         CachedValueProvider.Result.create(
             CachedInsights(loaded, loaded?.let { insightsOf(file, it) }),
-            file, service.loadTracker, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
+            file,
+            service.loadTracker,
+            VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
         )
     }
     val state = service.state.value.lastLoaded

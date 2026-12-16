@@ -1,7 +1,11 @@
 package io.github.artptr.moonexplorer.config
 
 import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
-import com.intellij.codeInspection.*
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.codeInspection.LocalQuickFix
+import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiDocumentManager
@@ -15,8 +19,8 @@ import io.github.artptr.moonexplorer.MoonExplorerBundle
  */
 class MoonInheritedTasksInspection : LocalInspectionTool(), DumbAware {
 
-    override fun checkFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? {
-        return configInsights(file)?.unknownInheritedTasks()?.map { entry ->
+    override fun checkFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? =
+        configInsights(file)?.unknownInheritedTasks()?.map { entry ->
             manager.createProblemDescriptor(
                 entry.element,
                 MoonExplorerBundle.message("inspection.inheritedTasks.unknown", entry.globalId),
@@ -25,7 +29,6 @@ class MoonInheritedTasksInspection : LocalInspectionTool(), DumbAware {
                 ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
             )
         }?.toTypedArray()
-    }
 
     private companion object {
         /** The fix has no state. Thus all problems use the same fix. */

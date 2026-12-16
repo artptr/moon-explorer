@@ -35,7 +35,10 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
         VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
         service.projectDir = { root }
         schemas = project.service<MoonSchemaService>()
-        schemas.templates = { templateCalls.incrementAndGet(); CliResult.Success(recordedTemplates(it)) }
+        schemas.templates = {
+            templateCalls.incrementAndGet()
+            CliResult.Success(recordedTemplates(it))
+        }
         project.messageBus.connect(testRootDisposable).subscribe(MoonSchemaListener.TOPIC, MoonSchemaListener { messages.incrementAndGet() })
     }
 
@@ -46,7 +49,10 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     fun testLocalSchemasAndTemplates() {
         copyWorkspace(root)
-        schemas.syncSchemas = { syncCalls.incrementAndGet(); CliResult.Success("") }
+        schemas.syncSchemas = {
+            syncCalls.incrementAndGet()
+            CliResult.Success("")
+        }
         load()
         val mapping = schemas.awaitMapping { it?.templateDirs?.isNotEmpty() == true }!!
         assertEquals(vfsPath(root), mapping.root)
@@ -62,7 +68,11 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     fun testSyncWritesMissingSchemas() {
         copyWorkspace(root, schemas = false)
-        schemas.syncSchemas = { syncCalls.incrementAndGet(); copyRecordedSchemas(it); CliResult.Success("") }
+        schemas.syncSchemas = {
+            syncCalls.incrementAndGet()
+            copyRecordedSchemas(it)
+            CliResult.Success("")
+        }
         load()
         val mapping = schemas.awaitMapping { it?.templateDirs?.isNotEmpty() == true }!!
         assertEquals(SchemaSource.LOCAL, mapping.source)
@@ -75,7 +85,10 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     fun testFailedSyncUsesRemoteSchemas() {
         copyWorkspace(root, schemas = false)
-        schemas.syncSchemas = { syncCalls.incrementAndGet(); CliResult.Failed("moon failed") }
+        schemas.syncSchemas = {
+            syncCalls.incrementAndGet()
+            CliResult.Failed("moon failed")
+        }
         load()
         schemas.awaitMapping { it?.source == SchemaSource.REMOTE }
         // The service runs moon sync for the new root. It can run it again for the load, if the first run completed before the load.
@@ -84,7 +97,10 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     fun testNewLoadUsesLocalSchemasAgainAfterRemoteFallback() {
         copyWorkspace(root, schemas = false)
-        schemas.syncSchemas = { syncCalls.incrementAndGet(); CliResult.Failed("moon failed") }
+        schemas.syncSchemas = {
+            syncCalls.incrementAndGet()
+            CliResult.Failed("moon failed")
+        }
         val loaded = TestData.loadedState(TestData.recordedTasks(), root)
         schemas.update(loaded, root)
         schemas.awaitMapping { it?.source == SchemaSource.REMOTE }
@@ -98,7 +114,14 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     fun testNewLoadRunsMoonSyncAgainAfterRemoteFallback() {
         copyWorkspace(root, schemas = false)
-        schemas.syncSchemas = { if (syncCalls.incrementAndGet() == 1) CliResult.Failed("moon failed") else { copyRecordedSchemas(it); CliResult.Success("") } }
+        schemas.syncSchemas = {
+            if (syncCalls.incrementAndGet() == 1) {
+                CliResult.Failed("moon failed")
+            } else {
+                copyRecordedSchemas(it)
+                CliResult.Success("")
+            }
+        }
         val loaded = TestData.loadedState(TestData.recordedTasks(), root)
         schemas.update(loaded, root)
         schemas.awaitMapping { it?.source == SchemaSource.REMOTE }
@@ -226,7 +249,10 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     fun testFailedTemplatesGiveNoTemplateDirectories() {
         copyWorkspace(root)
-        schemas.templates = { templateCalls.incrementAndGet(); CliResult.Failed("moon failed") }
+        schemas.templates = {
+            templateCalls.incrementAndGet()
+            CliResult.Failed("moon failed")
+        }
         load()
         val mapping = schemas.awaitMapping { it != null }!!
         assertEquals(1, templateCalls.get())

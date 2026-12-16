@@ -20,6 +20,26 @@ The `build` task compiles the code and runs the tests.
 
 To run only the tests, use `./gradlew test`.
 
+### 2.1 Do a check of the Kotlin code style
+
+ktlint does a check of the Kotlin code style. The tasks `check` and `build` run the check. Refer to [ADR 0008](adr/0008-kotlin-code-style-check.md).
+
+| Task | Command |
+|------|---------|
+| Do a check of the style | `./gradlew ktlintCheck` |
+| Correct the style | `./gradlew ktlintFormat` |
+
+ktlint examines the Kotlin files in `src/` and the Gradle scripts (`*.gradle.kts`).
+If the check fails, the reports in `build/reports/ktlint/` give the file, the line, and the rule of each problem.
+
+`ktlintFormat` cannot correct all problems. Correct the other problems manually. For example, ktlint cannot replace a wildcard import.
+
+The style settings are in `.editorconfig`. ktlint and IntelliJ IDEA both read this file.
+The code style is `intellij_idea`. Thus the IntelliJ IDEA formatter (**Code | Reformat Code**) gives almost the same result as ktlint.
+The settings in `.editorconfig` also prevent wildcard imports in IntelliJ IDEA.
+
+To turn off a rule, add the line `ktlint_standard_<rule> = disabled` to `.editorconfig`. Do not turn off a rule without a record in an issue or an ADR.
+
 ## 3. Run the plugin in a sandbox IDE
 
 The plugin finds `moon` in `node_modules/.bin/` of the workspace, in the proto directories, or in `PATH`. Refer to [architecture.md](architecture.md), section 4.
@@ -282,6 +302,7 @@ Dependabot updates the Gradle dependencies and the actions. It does not update t
 |---------|----------|--------|
 | IntelliJ IDEA | `platformVersion` in `gradle.properties` | The IntelliJ Platform Gradle Plugin gets the IDE in a different way from a usual Gradle dependency. |
 | Vale | `version` of `errata-ai/vale-action` in `.github/workflows/docs.yml` | Dependabot does not read the inputs of an action. |
+| ktlint | `version` in the `ktlint` block of `build.gradle.kts` | The ktlint Gradle plugin gets ktlint in a different way from a usual Gradle dependency. |
 
 Each version is in only one location. Do not write these versions in other files.
 
@@ -324,6 +345,15 @@ To change the Vale version, do these steps:
 1. In `.github/workflows/docs.yml`, set `version` of the step `Run Vale` to the new version.
 2. Install the same Vale version on your computer.
 3. Run `vale .`.
+
+The `Version check` workflow does not do a check of the ktlint version. Find new versions on the [ktlint releases page](https://github.com/ktlint/ktlint/releases).
+
+To change the ktlint version, do these steps:
+
+1. In `build.gradle.kts`, set `version` in the `ktlint` block to the new version.
+2. Run `./gradlew ktlintFormat`.
+3. Do a review of the changes. Correct the problems that `ktlintFormat` cannot correct.
+4. Run `./gradlew build`.
 
 For each change, open a pull request. In the pull request text, write `Closes #<issue-number>` for the issue from the workflow.
 

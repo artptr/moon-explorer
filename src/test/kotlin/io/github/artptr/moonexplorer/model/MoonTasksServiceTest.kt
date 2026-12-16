@@ -10,7 +10,11 @@ import io.github.artptr.moonexplorer.settings.MoonLocation
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.testData.TestData
 import io.github.artptr.moonexplorer.testData.fakeMoonExecutable
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -133,7 +137,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
 
     fun testNewLoadCancelsTheTaskGraphOfTheLastLoad() {
         val started = CompletableDeferred<Unit>()
-        service.taskGraph = { started.complete(Unit); awaitCancellation() }
+        service.taskGraph = {
+            started.complete(Unit)
+            awaitCancellation()
+        }
         service.refresh()
         started.awaitWithTimeout()
         service.taskGraph = { CliResult.Success(TestData.recorded("task-graph.json")) }
@@ -328,7 +335,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
 
     fun testManyScheduledRefreshesCauseOneQuery() {
         val calls = AtomicInteger()
-        service.queryProjects = { calls.incrementAndGet(); CliResult.Success(recorded) }
+        service.queryProjects = {
+            calls.incrementAndGet()
+            CliResult.Success(recorded)
+        }
         // The time between the calls is much shorter than the delay. Thus a slow computer does not cause a second query.
         service.refreshDelay = 300.milliseconds
         repeat(10) { service.scheduleRefresh() }
@@ -340,7 +350,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
 
     fun testScheduledRefreshWaitsForTheDelay() {
         val calls = AtomicInteger()
-        service.queryProjects = { calls.incrementAndGet(); CliResult.Success(recorded) }
+        service.queryProjects = {
+            calls.incrementAndGet()
+            CliResult.Success(recorded)
+        }
         // The delay is 10 times the sleep. Thus a slow computer does not start the refresh before the check.
         service.refreshDelay = 1_000.milliseconds
         service.scheduleRefresh()
@@ -352,7 +365,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
 
     fun testManualRefreshCancelsTheScheduledRefresh() {
         val calls = AtomicInteger()
-        service.queryProjects = { calls.incrementAndGet(); CliResult.Success(recorded) }
+        service.queryProjects = {
+            calls.incrementAndGet()
+            CliResult.Success(recorded)
+        }
         service.refreshDelay = 200.milliseconds
         service.scheduleRefresh()
         service.refresh()
@@ -365,9 +381,18 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testLoadFindsMoonOneTimeForTheTwoCommands() {
         val searches = AtomicInteger()
         val used = CopyOnWriteArrayList<MoonLocation>()
-        service.findExecutable = { _, _ -> searches.incrementAndGet(); MoonExecutableSearch(TEST_MOON, emptyList()) }
-        service.queryProjects = { used.add(it); CliResult.Success(recorded) }
-        service.taskGraph = { used.add(it); CliResult.Success(TestData.recorded("task-graph.json")) }
+        service.findExecutable = { _, _ ->
+            searches.incrementAndGet()
+            MoonExecutableSearch(TEST_MOON, emptyList())
+        }
+        service.queryProjects = {
+            used.add(it)
+            CliResult.Success(recorded)
+        }
+        service.taskGraph = {
+            used.add(it)
+            CliResult.Success(TestData.recorded("task-graph.json"))
+        }
         service.loadRecorded()
         assertEquals(1, searches.get())
         assertEquals(listOf(location, location), used.toList())
@@ -377,8 +402,14 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
         val examined = listOf(Path.of("/a/moon"))
         val calls = AtomicInteger()
         service.findExecutable = { _, _ -> MoonExecutableSearch(null, examined) }
-        service.queryProjects = { calls.incrementAndGet(); CliResult.Success(recorded) }
-        service.taskGraph = { calls.incrementAndGet(); CliResult.Success("{}") }
+        service.queryProjects = {
+            calls.incrementAndGet()
+            CliResult.Success(recorded)
+        }
+        service.taskGraph = {
+            calls.incrementAndGet()
+            CliResult.Success("{}")
+        }
         service.refresh()
         service.awaitState(TasksState.MoonFailed(MoonFailure.NotFound(examined)))
         assertEquals(0, calls.get())
@@ -387,7 +418,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testLoadFindsMoonWithThePathFromTheSettings() {
         project.service<MoonSettings>().executablePath = "bin/moon"
         val paths = CopyOnWriteArrayList<String>()
-        service.findExecutable = { path, _ -> paths.add(path); MoonExecutableSearch(TEST_MOON, emptyList()) }
+        service.findExecutable = { path, _ ->
+            paths.add(path)
+            MoonExecutableSearch(TEST_MOON, emptyList())
+        }
         service.loadRecorded()
         assertEquals(listOf("bin/moon"), paths.toList())
         assertEquals(location.copy(settingsPath = "bin/moon"), executables.lastSuccessfulLoad())
@@ -434,7 +468,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
         val other = TestData.workspaceRoot.resolve("apps")
         val found = MoonExecutableSearch(Path.of("/other/moon"), emptyList())
         val roots = CopyOnWriteArrayList<Path?>()
-        executables.search = { _, root -> roots.add(root); found }
+        executables.search = { _, root ->
+            roots.add(root)
+            found
+        }
         assertEquals(found, executables.executableFor(other))
         assertEquals(listOf<Path?>(other), roots.toList())
     }
@@ -444,7 +481,10 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
         project.service<MoonSettings>().executablePath = "bin/moon"
         val found = MoonExecutableSearch(Path.of("/new/moon"), emptyList())
         val searches = CopyOnWriteArrayList<Pair<String, Path?>>()
-        executables.search = { path, root -> searches.add(path to root); found }
+        executables.search = { path, root ->
+            searches.add(path to root)
+            found
+        }
         assertEquals(found, executables.executableFor(TestData.workspaceRoot))
         assertEquals(listOf("bin/moon" to TestData.workspaceRoot), searches.toList())
     }

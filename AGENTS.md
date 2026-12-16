@@ -40,6 +40,8 @@ Use the Gradle wrapper. Do not use a global Gradle installation.
 | Start a sandbox IDE with the plugin | `./gradlew runIde` |
 | Do a check of compatibility with IDE versions | `./gradlew verifyPlugin` |
 | Make the plugin ZIP file | `./gradlew buildPlugin` |
+| Do a check of the Kotlin code style | `./gradlew ktlintCheck` |
+| Correct the Kotlin code style | `./gradlew ktlintFormat` |
 | Do a check of the documentation language | `vale .` |
 
 The build uses JDK 21. Gradle gets JDK 21 automatically if it is not on the computer.
@@ -55,7 +57,8 @@ The build uses JDK 21. Gradle gets JDK 21 automatically if it is not on the comp
 7. Use Kotlin coroutines and services for background work. Do not create threads directly.
 8. Add a test for each new function. Use `BasePlatformTestCase` for tests that need the IDE.
 9. Do not add a dependency without a record in an issue or an ADR.
-10. Before you push, run `./gradlew build`. The command must complete without errors.
+10. Obey the Kotlin code style. ktlint does a check of the style. The settings are in `.editorconfig`. Refer to section 2.1 of [docs/development.md](docs/development.md).
+11. Before you push, run `./gradlew build`. The command must complete without errors.
 
 For more information about the IntelliJ Platform, use the skill `intellij-plugin-dev`.
 

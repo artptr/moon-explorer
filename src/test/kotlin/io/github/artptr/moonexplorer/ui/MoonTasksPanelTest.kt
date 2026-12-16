@@ -1,15 +1,19 @@
 package io.github.artptr.moonexplorer.ui
 
-import com.intellij.openapi.actionSystem.*
+import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.actionSystem.CommonShortcuts
 import com.intellij.openapi.actionSystem.ex.ActionUtil
-import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.ui.ClickListener
 import com.intellij.ui.treeStructure.Tree
 import io.github.artptr.moonexplorer.MoonExplorerBundle
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonFailure
+import io.github.artptr.moonexplorer.model.OutputProblem
+import io.github.artptr.moonexplorer.model.QueryProjectsParser
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.WorkspaceTasks
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.settings.TaskCategory
 import io.github.artptr.moonexplorer.settings.TaskGrouping
@@ -121,9 +125,11 @@ class MoonTasksPanelTest : MoonTasksPanelTestCase() {
         panel.tree.expandPath(panel.projectPath("web"))
         assertTrue(panel.tree.isExpanded(panel.projectPath("web")))
 
-        val changed = tasks.copy(projects = tasks.projects.map { project ->
-            project.copy(tasks = project.tasks.map { it.copy(description = "Changed") })
-        })
+        val changed = tasks.copy(
+            projects = tasks.projects.map { project ->
+                project.copy(tasks = project.tasks.map { it.copy(description = "Changed") })
+            },
+        )
         panel.tree.selectionPath = panel.taskPath("web:build")
         panel.render(TestData.loadedState(changed))
         assertTrue("The web node must stay expanded", panel.tree.isExpanded(panel.projectPath("web")))

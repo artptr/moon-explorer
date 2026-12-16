@@ -202,11 +202,13 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
         try {
             editor.component
             val environment = EnvironmentVariablesData.create(mapOf("DEBUG" to "*"), false)
-            editor.resetFrom(configuration().also {
-                it.arguments = "src/app.test.ts"
-                it.environmentVariables = environment
-                it.force = true
-            })
+            editor.resetFrom(
+                configuration().also {
+                    it.arguments = "src/app.test.ts"
+                    it.environmentVariables = environment
+                    it.force = true
+                },
+            )
             assertEquals("src/app.test.ts", editor.argumentsField.text)
             assertEquals(environment, editor.environmentField.data)
             assertTrue(editor.forceCheckBox.isSelected)

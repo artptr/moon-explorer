@@ -3,7 +3,14 @@ package io.github.artptr.moonexplorer.run
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.Executor
 import com.intellij.execution.configuration.EnvironmentVariablesData
-import com.intellij.execution.configurations.*
+import com.intellij.execution.configurations.CommandLineState
+import com.intellij.execution.configurations.ConfigurationFactory
+import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.configurations.LocatableConfigurationBase
+import com.intellij.execution.configurations.LocatableRunConfigurationOptions
+import com.intellij.execution.configurations.RunConfiguration
+import com.intellij.execution.configurations.RunProfileState
+import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.openapi.options.SettingsEditor
@@ -156,11 +163,13 @@ internal fun configurationName(targets: List<String>, affected: Boolean): String
     val taskIds = targets.map(::targetTaskId).toSet()
     val name = when {
         targets.size == 1 -> targets.single()
+
         taskIds.size == 1 && targets.all { ':' in it && targetProjectId(it).isNotEmpty() } -> MoonExplorerBundle.message(
             "run.configuration.name.taskInProjects",
             taskIds.single(),
             targets.joinToString(", ", transform = ::targetProjectId),
         )
+
         else -> targets.joinToString(", ")
     }
     return if (affected) MoonExplorerBundle.message("run.configuration.name.affected", name) else name

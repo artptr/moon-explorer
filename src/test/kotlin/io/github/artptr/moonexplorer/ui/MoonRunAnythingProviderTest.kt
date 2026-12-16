@@ -5,7 +5,12 @@ import com.intellij.notification.NotificationDisplayType
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.project.Project
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.loadNoWorkspace
+import io.github.artptr.moonexplorer.model.loadRecorded
+import io.github.artptr.moonexplorer.model.resetWithTimeout
+import io.github.artptr.moonexplorer.model.startEndlessRefresh
 import io.github.artptr.moonexplorer.testData.TestData
 
 class MoonRunAnythingProviderTest : MoonTasksServiceTestCase() {

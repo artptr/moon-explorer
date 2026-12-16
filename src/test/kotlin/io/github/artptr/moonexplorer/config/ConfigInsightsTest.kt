@@ -6,7 +6,21 @@ import com.intellij.codeInsight.hints.codeVision.DaemonBoundCodeVisionProvider
 import com.intellij.openapi.extensions.ExtensionPointName
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.cli.CliResult
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.InheritedLayer
+import io.github.artptr.moonexplorer.model.MoonProject
+import io.github.artptr.moonexplorer.model.MoonTask
+import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.ProjectSource
+import io.github.artptr.moonexplorer.model.SourceFile
+import io.github.artptr.moonexplorer.model.TaskConfigs
+import io.github.artptr.moonexplorer.model.TaskGraph
+import io.github.artptr.moonexplorer.model.TaskKeyTargets
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.WorkspaceTasks
+import io.github.artptr.moonexplorer.model.awaitState
+import io.github.artptr.moonexplorer.model.lastLoaded
+import io.github.artptr.moonexplorer.model.loadRecorded
+import io.github.artptr.moonexplorer.model.prepareForTests
 import io.github.artptr.moonexplorer.testData.TestData
 
 class ConfigInsightsTest : MoonTasksServiceTestCase() {
@@ -286,7 +300,15 @@ class ConfigInsightsTest : MoonTasksServiceTestCase() {
         var calls = 0
         val counted = hints.map { hint ->
             val list = hint.list!!
-            ConfigHint(hint.element, hint.text, HintList(list.title) { calls++; list.items() }, hint.label)
+            ConfigHint(
+                hint.element,
+                hint.text,
+                HintList(list.title) {
+                    calls++
+                    list.items()
+                },
+                hint.label,
+            )
         }
         val joined = joinedOnEditorLines(counted).single()
         codeVisionEntry(joined.text, joined.list, MoonDependentsCodeVisionProvider.ID)

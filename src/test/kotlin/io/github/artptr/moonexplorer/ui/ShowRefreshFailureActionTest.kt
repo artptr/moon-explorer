@@ -3,7 +3,12 @@ package io.github.artptr.moonexplorer.ui
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.components.service
 import com.intellij.testFramework.TestActionEvent
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.loadFailed
+import io.github.artptr.moonexplorer.model.loadRecorded
+import io.github.artptr.moonexplorer.model.loadStale
+import io.github.artptr.moonexplorer.model.startEndlessRefresh
 
 /** [TasksStateTest][io.github.artptr.moonexplorer.model.TasksStateTest] examines `refreshFailure` for all states. Thus this test only examines some states. */
 class ShowRefreshFailureActionTest : MoonTasksServiceTestCase() {

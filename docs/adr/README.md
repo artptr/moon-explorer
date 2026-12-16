@@ -22,3 +22,4 @@ Do not delete an ADR. To change a decision, write a new ADR. Set the status of t
 | [0005](0005-yaml-file-type-and-task-hints.md) | Apply the YAML dependency to the file type and the task hints | Accepted |
 | [0006](0006-json-schema-provider.md) | Give JSON schemas for the moon configuration files | Proposed |
 | [0007](0007-settings-package-position.md) | Put the settings package below the model layer | Proposed |
+| [0008](0008-kotlin-code-style-check.md) | Use ktlint to do a check of the Kotlin code style | Proposed |

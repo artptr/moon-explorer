@@ -8,6 +8,7 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.intellij.platform")
     id("org.jetbrains.changelog")
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 // The quick check uses two IDEs only. It does not download the optional dependencies of the bundled plugins.
@@ -136,6 +137,14 @@ tasks.test {
             exceptionFormat = TestExceptionFormat.FULL
         }
     }
+}
+
+// ktlint does a check of the Kotlin code style. The 'check' task runs 'ktlintCheck'. Refer to docs/adr/0008-kotlin-code-style-check.md.
+// The rules and the code style are in .editorconfig.
+ktlint {
+    // The default ktlint version of the Gradle plugin cannot read all Kotlin 2.5 syntax.
+    // Dependabot does not update this version. Refer to section 7.1 of docs/development.md.
+    version = "2.0.0"
 }
 
 changelog {
