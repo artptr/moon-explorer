@@ -23,3 +23,4 @@ Do not delete an ADR. To change a decision, write a new ADR. Set the status of t
 | [0006](0006-json-schema-provider.md) | Give JSON schemas for the moon configuration files | Proposed |
 | [0007](0007-settings-package-position.md) | Put the settings package below the model layer | Proposed |
 | [0008](0008-kotlin-code-style-check.md) | Use ktlint to do a check of the Kotlin code style | Proposed |
+| [0009](0009-javascript-plugin-optional-dependency.md) | Use the JavaScript plugin as an optional dependency for the Debug action | Proposed |
