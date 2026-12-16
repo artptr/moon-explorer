@@ -1,6 +1,7 @@
 package io.github.artptr.moonexplorer.javascript
 
 import com.intellij.execution.DefaultExecutionResult
+import com.intellij.execution.ExecutionException
 import com.intellij.execution.ExecutionResult
 import com.intellij.execution.Executor
 import com.intellij.execution.configurations.ConfigurationFactory
@@ -16,8 +17,10 @@ import com.intellij.javascript.nodejs.execution.NodeBaseRunProfileState
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreter
 import com.intellij.javascript.nodejs.interpreter.NodeJsInterpreterManager
 import com.intellij.openapi.project.Project
+import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.run.MoonRunConfiguration
 import io.github.artptr.moonexplorer.run.MoonRunConfigurationProvider
+import io.github.artptr.moonexplorer.run.NODE_OPTIONS
 import io.github.artptr.moonexplorer.run.startMoonProcess
 
 /**
@@ -60,10 +63,22 @@ internal class MoonNodeDebugState(
         /**
          * Makes the command line with [create] and gives it to [configurator]. The configurator adds the options of the debugger to `NODE_OPTIONS`.
          * moon is not a Node.js script. Thus the function calls only [CommandLineDebugConfigurator.afterBaseConfiguring].
+         * [CommandLineDebugConfigurator.beforeBaseConfiguring] adds `--inspect` to the parameters of the command. moon cannot use this parameter.
+         *
+         * If the program runner cannot use its debug connector, it gives a configurator that changes only the parameters.
+         * Then `NODE_OPTIONS` does not change, and the debugger cannot attach. The function then stops the debug session with an error.
          * Tests give [create], because the command line of the configuration finds moon.
          */
-        internal fun createCommandLine(configurator: CommandLineDebugConfigurator?, create: () -> GeneralCommandLine): GeneralCommandLine =
-            create().also { configurator?.afterBaseConfiguring(it) }
+        internal fun createCommandLine(configurator: CommandLineDebugConfigurator?, create: () -> GeneralCommandLine): GeneralCommandLine {
+            val commandLine = create()
+            if (configurator == null) return commandLine
+            val nodeOptions = commandLine.environment[NODE_OPTIONS]
+            configurator.afterBaseConfiguring(commandLine)
+            if (commandLine.environment[NODE_OPTIONS] == nodeOptions) {
+                throw ExecutionException(MoonExplorerBundle.message("run.debug.noDebugConnector"))
+            }
+            return commandLine
+        }
     }
 }
 

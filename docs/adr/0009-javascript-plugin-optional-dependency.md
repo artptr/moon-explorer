@@ -100,10 +100,13 @@ Obey these rules:
 2. Put the classes that use the classes of the JavaScript plugin in the package `io.github.artptr.moonexplorer.javascript`. The test `JavaScriptImportBoundaryTest` does a check of this rule.
 3. The factory of the moon run configuration type gets the configuration from the extension point `io.github.artptr.moonexplorer.runConfigurationProvider`.
    If the extension point has no extension, the factory makes a `MoonRunConfiguration`. All configurations come from the template of the factory. Thus all configurations get the same class.
+   If no program runner can debug a configuration, the **Debug** item of the **Moon** tool window debugs a copy from the provider.
 4. Add the JavaScript plugin to the build with `bundledPlugin("JavaScript")` in `build.gradle.kts`. Add the JavaScript debugger plugin to the tests only, with `testBundledPlugin("JavaScriptDebugger")`.
 5. The subclass changes only the state of the **Debug** executor. The **Run** executor uses the state of `MoonRunConfiguration`.
 6. The Node.js interpreter of the configuration is the Node.js interpreter of the IDE project.
 7. The state calls only `afterBaseConfiguring` of the configurator. It does not call `configure(NodeTargetRun)`, because moon is not a Node.js script.
+   It also does not call `beforeBaseConfiguring`. That function adds `--inspect` to the parameters of the command, and moon cannot use this parameter.
+   If `afterBaseConfiguring` does not change `NODE_OPTIONS`, the state stops the debug session with an error message.
 8. Before the configurator changes the command line, copy `NODE_OPTIONS` from the parent environment to the command line. Thus the debugger keeps the value of the user.
 9. The **Debug** action adds the option `--force` to `moon run`. The setting **Debug: run the tasks again without the cache** on the settings page turns off this option. The default value is on.
 10. The **Moon** tool window shows **Debug** for one selected task only if a program runner can debug a moon run configuration.
@@ -117,12 +120,19 @@ The answers to the questions in the issue are:
 
 ## Consequences
 
-- When the JavaScript plugin and the JavaScript debugger plugin are active, the IDE shows **Debug** for moon tasks. The run toolbar, the gutter icons, and the **Moon** tool window show it.
+- When the JavaScript plugin and the JavaScript debugger plugin are active, the IDE shows **Debug** for moon tasks. The run toolbar, the gutter icons in `moon.yml`, and the **Moon** tool window show it. The gutter icons of global tasks in `.moon/tasks/` show only **Run** items.
 - When the JavaScript plugin is disabled, the IDE does not load the subclass. **Debug** is not available. All other functions operate.
   When only the JavaScript debugger plugin is disabled, no program runner can debug the configuration. **Debug** is not available.
 - The **Debug** tool window shows a process for `node_modules/.bin/moon` and for each Node.js process of the dependencies.
 - With the default setting, each debug session runs all tasks again, also the dependencies. A dependency with a long build makes the start of the session slow.
-- If the user sets the registry key `js.debugger.use.node.options` to false, the runner does not use the debug connector. Then the debugger does not attach.
+- In some conditions, the runner does not use the debug connector. Then it gives a configurator that adds only `--inspect` with one port. Examples:
+  - The user sets the registry key `js.debugger.use.node.options` to false.
+  - The Node.js interpreter is older than version 12, and the path of the debug connector contains a space or a quotation mark.
+  - The runner cannot extract the debug connector.
+
+  The debugger then cannot attach. The plugin stops the debug session and shows an error message.
 - If the JavaScript plugin unloads without a restart of the IDE, the configurations of the IDE project keep their class until the IDE restarts.
+- If the JavaScript plugin loads without a restart of the IDE, the run manager keeps the template that it made before. It also keeps the configurations from that template.
+  Until the IDE restarts, the run toolbar and the gutter icons do not show **Debug** for them. The **Debug** item of the **Moon** tool window operates, because it debugs a copy.
 - A later JavaScript plugin can change the interfaces. The command `./gradlew verifyPlugin` finds a changed signature. The tests use only the IDE of the build.
 - The tests always load the JavaScript plugin. Thus no test finds a `NoClassDefFoundError` at runtime. The import test from rule 2 finds the cause of this error before the merge.
