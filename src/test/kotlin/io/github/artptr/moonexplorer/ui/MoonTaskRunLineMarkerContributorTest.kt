@@ -16,8 +16,8 @@ import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.model.loadRecorded
 import io.github.artptr.moonexplorer.schema.copyWorkspace
 import io.github.artptr.moonexplorer.testData.TestData
-import io.github.artptr.moonexplorer.yaml.leaves
-import io.github.artptr.moonexplorer.yaml.psiFileAt
+import io.github.artptr.moonexplorer.testData.leaves
+import io.github.artptr.moonexplorer.testData.psiFileAt
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 

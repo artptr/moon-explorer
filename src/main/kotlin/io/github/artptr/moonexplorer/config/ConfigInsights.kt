@@ -59,6 +59,13 @@ class ConfigInsights internal constructor(
     private val layers: Map<String, List<String>>? = projectId?.let { state.tasks.taskConfigs[it]?.layers }
 
     /**
+     * Gives the targets of the task key with the first leaf [element], or null. The run icons use this function.
+     * The key comes from the converter, the same as for the hints. Refer to [InheritanceIndex.targets].
+     */
+    fun taskKeyTargets(element: PsiElement): TaskKeyTargets? = syntax.taskKeyOf(element)?.let { index.targets(file, it.id) }
+
+
+    /**
      * Gives the entries of `workspace.inheritedTasks` with a global task ID that no inherited file of the project contains.
      * moon writes in `inherited.layers` all the global tasks that the project can inherit, also the tasks that the entries remove.
      * Thus an entry with a correct ID is not in the result. If the plugin has no data for the project, the result is empty.

@@ -10,12 +10,12 @@ import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.psi.PsiDocumentManager
-import com.intellij.psi.PsiManager
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.SourceFile
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.psiFileAt
 import kotlinx.coroutines.launch
 import java.nio.file.Files
 import java.nio.file.Path
@@ -65,8 +65,7 @@ class ConfigNavigationTest : MoonTasksServiceTestCase() {
         ExtensionTestUtil.maskExtensions(CONVERTER_EP, emptyList(), testRootDisposable)
         val text = "tasks:\n  lint:\n    command: x\n  build:\n    command: y\n"
         val path = tempFile("moon.yml", text)
-        val psi = PsiManager.getInstance(project).findFile(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path)!!)!!
-        assertFalse(hasConfigConverter(psi))
+        assertFalse(hasConfigConverter(project.psiFileAt(path)))
         assertEquals(text.indexOf("  build:") + 2, open(SourceFile(path, "build")))
     }
 
@@ -96,6 +95,6 @@ class ConfigNavigationTest : MoonTasksServiceTestCase() {
     }
 
     private companion object {
-        val CONVERTER_EP = ExtensionPointName<LanguageExtensionPoint<ConfigConverter>>("io.github.artptr.moonexplorer.configConverter")
+        val CONVERTER_EP = ExtensionPointName<LanguageExtensionPoint<ConfigConverter>>(CONFIG_CONVERTER_EP_NAME)
     }
 }

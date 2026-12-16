@@ -34,17 +34,23 @@ class ConfigTextChange(val range: TextRange, val text: String) {
     fun applyTo(fileText: String): String = range.replace(fileText, text)
 }
 
+/** The name of the extension point `configConverter`. */
+internal const val CONFIG_CONVERTER_EP_NAME = "io.github.artptr.moonexplorer.configConverter"
+
 /** The extension point `configConverter`. Each language has one converter. */
-private val CONVERTERS = LanguageExtension<ConfigConverter>("io.github.artptr.moonexplorer.configConverter")
+private val CONVERTERS = LanguageExtension<ConfigConverter>(CONFIG_CONVERTER_EP_NAME)
 
 private val SYNTAX_KEY = Key.create<CachedValue<ConfigSyntax?>>("io.github.artptr.moonexplorer.configSyntax")
 
 /**
  * Gives the structure of [file], or null if no converter can read the file. The IDE keeps the result until the file changes.
- * Call this function in a read action.
+ * A file in a language without a converter gets no cached value. Call this function in a read action.
  */
-fun configSyntax(file: PsiFile): ConfigSyntax? = CachedValuesManager.getCachedValue(file, SYNTAX_KEY) {
-    CachedValueProvider.Result.create(CONVERTERS.forLanguage(file.language)?.convert(file), file)
+fun configSyntax(file: PsiFile): ConfigSyntax? {
+    if (!hasConfigConverter(file)) return null
+    return CachedValuesManager.getCachedValue(file, SYNTAX_KEY) {
+        CachedValueProvider.Result.create(CONVERTERS.forLanguage(file.language)?.convert(file), file)
+    }
 }
 
 /** Gives true if a converter can read files in the language of [file]. The check does not read the PSI. */

@@ -13,7 +13,7 @@ import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.loadRecorded
 import io.github.artptr.moonexplorer.run.MoonRunConfiguration
 import io.github.artptr.moonexplorer.testData.TestData
-import io.github.artptr.moonexplorer.yaml.psiFileAt
+import io.github.artptr.moonexplorer.testData.psiFileAt
 
 class MoonTaskRunConfigurationProducerTest : MoonTasksServiceTestCase() {
 
