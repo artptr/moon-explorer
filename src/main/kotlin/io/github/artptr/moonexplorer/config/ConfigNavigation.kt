@@ -13,6 +13,7 @@ import com.intellij.psi.PsiManager
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.SourceFile
 import io.github.artptr.moonexplorer.model.findTaskKeyOffset
+import io.github.artptr.moonexplorer.model.isYamlFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,7 +26,11 @@ internal fun openConfigTarget(project: Project, target: SourceFile) {
 /**
  * Opens [target] in the editor. If [SourceFile.taskId] is not null, the editor shows the task key. Refer to [taskKeyOffset].
  * If the function does not find the key, the editor shows the first line.
- * **Jump to Source**, the hints, and the gutter icons use this function. Thus they open the same line for a task key.
+ *
+ * This is the only function that opens a configuration file at a task key. **Jump to Source**, the hints, and the gutter icons use it.
+ * Thus they open the same line for a task key. **Go to Declaration** gives PSI elements to the IDE. It finds these elements with
+ * the same converter. Refer to [taskKeyElement].
+ *
  * The paths come from the last successful load. If the file is now missing or is a directory, the function does nothing.
  */
 internal suspend fun openConfigFile(project: Project, target: SourceFile) {
@@ -41,11 +46,19 @@ internal suspend fun openConfigFile(project: Project, target: SourceFile) {
 }
 
 /**
- * Gives the offset of the task key [taskId] in [file], or null if the file does not contain the key.
+ * Gives the offset of the task key [taskId] in [file], or null if the function does not find the key.
  * Call this function in a read action, after the IDE commits the documents.
- * First, the function finds the key with the converter of the file. If the converter cannot read the file or does not find the key,
- * the function does a text search in the document. For example, if the YAML plugin is not active, no converter reads YAML.
+ * If a converter can read the file, only the converter finds the key. Thus the editor shows the same key as the hints,
+ * the inheritance icons, and the run icons.
+ *
+ * If no converter can read a YAML file, the function does a text search in the document.
+ * For example, no converter reads YAML if the YAML plugin is not active. The text search finds keys only in YAML. Thus the function
+ * does not search a file in a different format.
  */
-private fun taskKeyOffset(project: Project, file: VirtualFile, taskId: String): Int? =
-    PsiManager.getInstance(project).findFile(file)?.let { taskKeyElement(it, taskId) }?.textOffset
-        ?: FileDocumentManager.getInstance().getDocument(file)?.immutableCharSequence?.let { findTaskKeyOffset(it, taskId) }
+private fun taskKeyOffset(project: Project, file: VirtualFile, taskId: String): Int? {
+    val psiFile = PsiManager.getInstance(project).findFile(file)
+    val syntax = psiFile?.let(::configSyntax)
+    if (syntax != null) return syntax.findTaskKey(taskId)?.element?.textOffset
+    if (!isYamlFile(file.toNioPath())) return null
+    return FileDocumentManager.getInstance().getDocument(file)?.immutableCharSequence?.let { findTaskKeyOffset(it, taskId) }
+}

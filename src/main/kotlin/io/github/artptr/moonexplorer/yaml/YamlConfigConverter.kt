@@ -13,7 +13,7 @@ class YamlConfigConverter : ConfigConverter {
     override fun convert(file: PsiFile): ConfigSyntax? {
         val yaml = file as? YAMLFile ?: return null
         val root = yaml.documents.firstOrNull()?.topLevelValue as? YAMLMapping
-        val tasks = root?.getKeyValueByKey(TASKS_KEY)
+        val tasks = root?.getKeyValueByKey("tasks")
         val taskKeys = (tasks?.value as? YAMLMapping)?.keyValues.orEmpty().mapNotNull { keyValue ->
             keyLeaf(keyValue)?.let { ConfigKey(keyValue.keyText, it) }
         }

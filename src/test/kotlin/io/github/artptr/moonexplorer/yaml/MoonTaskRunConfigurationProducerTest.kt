@@ -8,6 +8,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.LangDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.psi.PsiElement
+import io.github.artptr.moonexplorer.config.configSyntax
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.loadRecorded
 import io.github.artptr.moonexplorer.run.MoonRunConfiguration
@@ -24,7 +25,7 @@ class MoonTaskRunConfigurationProducerTest : MoonTasksServiceTestCase() {
 
     /** Gives the leaf of the task key [taskId] in the file [path] of the test workspace. */
     private fun taskKey(path: String, taskId: String): PsiElement =
-        project.psiFileAt(TestData.workspaceRoot.resolve(path)).leaves().single { taskKeyAt(it)?.taskId == taskId }
+        configSyntax(project.psiFileAt(TestData.workspaceRoot.resolve(path)))!!.findTaskKey(taskId)!!.element
 
     private fun context(element: PsiElement): ConfigurationContext = ConfigurationContext.getFromContext(
         SimpleDataContext.builder()

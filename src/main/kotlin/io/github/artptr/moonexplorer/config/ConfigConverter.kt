@@ -61,4 +61,4 @@ fun inheritedTasksEntryRemoval(element: PsiElement): ConfigTextChange? {
 }
 
 /** Gives the first leaf of the task key [taskId] in [file], or null if the file has no converter or does not contain the key. Call this function in a read action. */
-fun taskKeyElement(file: PsiFile, taskId: String): PsiElement? = configSyntax(file)?.taskKeys?.firstOrNull { it.id == taskId }?.element
+fun taskKeyElement(file: PsiFile, taskId: String): PsiElement? = configSyntax(file)?.findTaskKey(taskId)?.element
