@@ -7,7 +7,7 @@
                   fieldName="INSTANCE"
                   fileNames="moon.yml;moon.yaml"/>
         <runLineMarkerContributor language="yaml"
-                                  implementationClass="io.github.artptr.moonexplorer.yaml.MoonTaskRunLineMarkerContributor"/>
+                                  implementationClass="io.github.artptr.moonexplorer.ui.MoonTaskRunLineMarkerContributor"/>
         <codeInsight.lineMarkerProvider language="yaml"
                                         implementationClass="io.github.artptr.moonexplorer.config.MoonInheritanceLineMarkerProvider"/>
         <localInspection language="yaml"
@@ -20,7 +20,7 @@
                          implementationClass="io.github.artptr.moonexplorer.config.MoonInheritedTasksInspection"/>
         <completion.contributor language="yaml"
                                 implementationClass="io.github.artptr.moonexplorer.config.MoonInheritedTasksCompletionContributor"/>
-        <runConfigurationProducer implementation="io.github.artptr.moonexplorer.yaml.MoonTaskRunConfigurationProducer"/>
+        <runConfigurationProducer implementation="io.github.artptr.moonexplorer.ui.MoonTaskRunConfigurationProducer"/>
     </extensions>
     <extensions defaultExtensionNs="io.github.artptr.moonexplorer">
         <configConverter language="yaml" implementationClass="io.github.artptr.moonexplorer.yaml.YamlConfigConverter"/>

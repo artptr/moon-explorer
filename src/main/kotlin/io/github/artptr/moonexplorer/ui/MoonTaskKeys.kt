@@ -1,4 +1,4 @@
-package io.github.artptr.moonexplorer.yaml
+package io.github.artptr.moonexplorer.ui
 
 import com.intellij.openapi.components.service
 import com.intellij.psi.PsiElement

@@ -1,4 +1,4 @@
-package io.github.artptr.moonexplorer.yaml
+package io.github.artptr.moonexplorer.ui
 
 import com.intellij.execution.Location
 import com.intellij.execution.PsiLocation
@@ -13,6 +13,7 @@ import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.loadRecorded
 import io.github.artptr.moonexplorer.run.MoonRunConfiguration
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.yaml.psiFileAt
 
 class MoonTaskRunConfigurationProducerTest : MoonTasksServiceTestCase() {
 
