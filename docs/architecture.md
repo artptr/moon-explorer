@@ -43,7 +43,15 @@ The `json` package contains the classes that use the JSON plugin. Only this pack
 
 The `run` package contains the run configuration for moon tasks. The configuration runs this command in the workspace root: `moon run <targets> [--affected] [--force] [-- <arguments>]`. moon gives the arguments after `--` to the task command. Thus the options of moon are before `--`. The configuration also sets the environment variables of the moon process.
 
-The `run` package is not in the list of layers. It uses `model`, `settings`, and `cli`. Only `ui` uses `run`.
+The **Debug** command line is the same command line with two changes. If the setting `settings.MoonSettings.debugWithoutCache` is on, the command has `--force`. The environment also contains `NODE_OPTIONS` of the parent environment, because the debugger adds its options to this variable.
+
+The factory of the run configuration type gets the class of the configurations from the extension point `runConfigurationProvider`. If the extension point has no extension, the factory makes a `run.MoonRunConfiguration`. Refer to [ADR 0009](adr/0009-javascript-plugin-optional-dependency.md).
+
+The `javascript` package contains the classes that use the JavaScript plugin. Only this package can use the classes of `com.intellij.javascript`, `com.intellij.lang.javascript`, and `com.jetbrains.nodejs`. The file `META-INF/moon-explorer-javascript.xml` registers the provider of this package. The IDE loads this file only when the JavaScript plugin is active. The test `JavaScriptImportBoundaryTest` finds a use of a JavaScript class in a different package.
+
+The provider makes `javascript.NodeDebugMoonRunConfiguration`, a subclass of `run.MoonRunConfiguration`. The program runner of the JavaScript debugger runs this subclass with the **Debug** executor. It attaches the debugger to each Node.js process that moon starts. The **Run** executor uses the state of `run.MoonRunConfiguration`.
+
+The `run` package is not in the list of layers. It uses `model`, `settings`, and `cli`. Only `ui` and `javascript` use `run`.
 
 | Component | Class | Registration |
 |-----------|-------|--------------|
@@ -69,6 +77,7 @@ The `run` package is not in the list of layers. It uses `model`, `settings`, and
 | Settings page **Settings \| Tools \| Moon Explorer** | `settings.MoonSettingsConfigurable` | `plugin.xml` |
 | Load of the tasks after Apply on the settings page | `settings.MoonSettingsListener`, `model.MoonSettingsChangeListener` | `plugin.xml` (`projectListeners`) |
 | Run configuration type **moon** | `run.MoonRunConfigurationType`, `run.MoonRunConfiguration` | `plugin.xml` |
+| **Debug** action for moon run configurations. The run toolbar, the gutter icons in `moon.yml`, and the **Debug** item of a task in the **Moon** tool window use it. The item is visible only if a program runner can debug a moon run configuration | `run.MoonRunConfigurationProvider`, `javascript.NodeDebugMoonRunConfiguration`, `javascript.MoonNodeDebugState`, `ui.DebugTaskAction`, `run.MoonTaskRunner` (`debug`, `canDebug`) | `plugin.xml` (extension point, action), `moon-explorer-javascript.xml` (provider) |
 | Find, make, and run a configuration for one task or for a list of targets. A saved configuration has priority over a temporary configuration. The function `editConfiguration` opens the configuration of a task in the platform dialog `RunDialog` | `run.MoonTaskRunner` | None |
 | Make the command line `moon <args>` in the workspace root, and start the moon process. The run configurations and `run.MoonCommandRunner` use it. Thus all moon commands use the same moon executable and give the same errors. A run uses the workspace root and the executable of the last successful load | `run.MoonCommandLine.kt` (`moonCommandLine`, `startMoonProcess`) | None |
 | Actions **Run** and **Edit '\<target\>' Settings...** in the group `MoonExplorer.TaskPopup` | `ui.RunTaskAction`, `ui.EditTaskSettingsAction` | `plugin.xml` |

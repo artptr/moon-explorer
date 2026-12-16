@@ -38,6 +38,10 @@ dependencies {
         bundledPlugin("org.jetbrains.plugins.yaml")
         // This dependency is optional. Refer to docs/adr/0006-json-schema-provider.md.
         bundledPlugin("com.intellij.modules.json")
+        // This dependency is optional. Refer to docs/adr/0009-javascript-plugin-optional-dependency.md.
+        bundledPlugin("JavaScript")
+        // The tests need the program runner of the Debug executor. The plugin code does not use this plugin.
+        testBundledPlugin("JavaScriptDebugger")
         testFramework(TestFrameworkType.Platform)
     }
 }

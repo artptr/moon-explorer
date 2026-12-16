@@ -53,6 +53,7 @@ class LayerBoundaryTest {
             "run" to setOf("cli", "model", "settings"),
             "schema" to setOf("cli", "model"),
             "config" to setOf("model"),
+            "javascript" to setOf("run"),
             "json" to setOf("schema"),
             "yaml" to setOf("config"),
             "ui" to setOf("config", "model", "run", "settings"),

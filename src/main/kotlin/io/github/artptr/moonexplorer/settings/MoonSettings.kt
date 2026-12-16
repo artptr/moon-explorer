@@ -20,6 +20,7 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
         var taskCategory by enum(TaskCategory.NONE)
         var mainGroup by enum(TaskGrouping.PROJECT)
         var timeoutSeconds by property(DEFAULT_TIMEOUT_SECONDS)
+        var debugWithoutCache by property(true)
 
         /** The targets of the pinned tasks, in the sequence in which the user pinned them. Refer to [MoonSettings.pinnedTargets]. */
         var pinnedTargets by list<String>()
@@ -100,6 +101,16 @@ class MoonSettings : SimplePersistentStateComponent<MoonSettings.SettingsState>(
         set(value) {
             require(value in TIMEOUT_RANGE) { "The time limit $value is not in $TIMEOUT_RANGE" }
             state.timeoutSeconds = value
+        }
+
+    /**
+     * If true, the Debug action adds the option --force to `moon run`. Then moon does not get the tasks from the cache, and the debugger can stop in the task code.
+     * The default value is true. Refer to docs/adr/0009-javascript-plugin-optional-dependency.md.
+     */
+    var debugWithoutCache: Boolean
+        get() = state.debugWithoutCache
+        set(value) {
+            state.debugWithoutCache = value
         }
 
     companion object {

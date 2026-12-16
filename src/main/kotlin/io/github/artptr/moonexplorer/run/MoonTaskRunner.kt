@@ -1,10 +1,14 @@
 package io.github.artptr.moonexplorer.run
 
+import com.intellij.execution.Executor
 import com.intellij.execution.ProgramRunnerUtil
 import com.intellij.execution.RunManager
 import com.intellij.execution.RunnerAndConfigurationSettings
+import com.intellij.execution.configurations.RunConfiguration
+import com.intellij.execution.executors.DefaultDebugExecutor
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.impl.RunDialog
+import com.intellij.execution.runners.ProgramRunner
 import com.intellij.openapi.project.Project
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 
@@ -22,9 +26,55 @@ object MoonTaskRunner {
      * If there is a run configuration with the same targets and the same [affected] value, the function uses it.
      */
     fun run(project: Project, targets: List<String>, affected: Boolean = false) {
-        val settings = findOrCreate(project, targets, affected)
-        ProgramRunnerUtil.executeConfiguration(settings, DefaultRunExecutor.getRunExecutorInstance())
+        ProgramRunnerUtil.executeConfiguration(findOrCreate(project, targets, affected), DefaultRunExecutor.getRunExecutorInstance())
     }
+
+    /**
+     * Debugs [target] with a temporary run configuration. If there is a run configuration for [target], the function uses it, the same as [run].
+     * If no program runner can debug that configuration, the function debugs a copy from [debugConfiguration]. The run manager keeps the configuration without a change.
+     * If there is no such copy, the function does nothing. The Debug action is available only if [canDebug] gives true.
+     * Tests replace [execute], because [ProgramRunnerUtil.executeConfiguration] starts moon.
+     */
+    fun debug(
+        project: Project,
+        target: String,
+        execute: (RunnerAndConfigurationSettings, Executor) -> Unit = ProgramRunnerUtil::executeConfiguration,
+    ) {
+        val settings = findOrCreate(project, listOf(target), affected = false)
+        val configuration = debugConfiguration(settings.configuration as MoonRunConfiguration) ?: return
+        val debugSettings = if (configuration === settings.configuration) {
+            settings
+        } else {
+            RunManager.getInstance(project).createConfiguration(configuration, settings.factory)
+        }
+        execute(debugSettings, DefaultDebugExecutor.getDebugExecutorInstance())
+    }
+
+    /**
+     * Gives true if a program runner can debug the moon run configurations of [project].
+     * The function examines the template configuration with [debugConfiguration]. All new moon run configurations have the class of the template.
+     * The JavaScript module gives a configuration class that the JavaScript debugger can debug. Refer to [MoonRunConfigurationProvider].
+     */
+    fun canDebug(project: Project): Boolean {
+        val template = RunManager.getInstance(project).getConfigurationTemplate(MoonRunConfigurationType.getInstance().factory)
+        return debugConfiguration(template.configuration as MoonRunConfiguration) != null
+    }
+
+    /**
+     * Gives a configuration with the settings of [configuration] that a program runner can debug, or null.
+     * If a program runner can debug [configuration], the function gives [configuration].
+     * Else the function makes a copy with the first [MoonRunConfigurationProvider]. The IDE makes a configuration from the template, and it keeps the template.
+     * Thus a configuration from the time before the JavaScript plugin loaded has the class without the Debug function until the IDE restarts.
+     */
+    internal fun debugConfiguration(configuration: MoonRunConfiguration): MoonRunConfiguration? {
+        if (canDebug(configuration)) return configuration
+        val factory = configuration.factory ?: return null
+        val copy = MoonRunConfigurationProvider.first()?.create(configuration.project, factory, configuration.name) ?: return null
+        copy.copySettingsFrom(configuration)
+        return copy.takeIf(::canDebug)
+    }
+
+    private fun canDebug(configuration: RunConfiguration): Boolean = ProgramRunner.getRunner(DefaultDebugExecutor.EXECUTOR_ID, configuration) != null
 
     /**
      * Opens the run configuration of [target] in the configuration dialog with [edit]. Call this function on the EDT.

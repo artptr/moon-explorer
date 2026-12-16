@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- You can debug a moon task that runs Node.js, for example a development server. Select **Debug** for a moon run configuration in the run toolbar or in the gutter of `moon.yml`. You can also right-click a task in the **Moon** tool window. Then click **Debug**, for example **Debug 'api:start'**. The IDE attaches the JavaScript debugger to each Node.js process that moon starts. Each process gets a free debugger port. You do not attach the debugger manually.
+- The **Debug** action adds `--force` to `moon run`. If moon gets a task from the cache, no process starts, and the debugger does not stop. With `--force`, moon also runs the dependencies again. To turn off this option, clear **Debug: run the tasks again without the cache** in **Settings | Tools | Moon Explorer**.
+- The **Debug** action needs the JavaScript plugin and the JavaScript debugger plugin. WebStorm and IntelliJ IDEA contain them. Without the JavaScript plugin, the IDE does not show **Debug** for moon tasks, and all other functions operate.
+- The debugger also attaches to `node_modules/.bin/moon` and to the Node.js processes of the task dependencies. Thus the **Debug** tool window can show more than one process.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added

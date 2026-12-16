@@ -72,6 +72,23 @@ The task `runWebStorm` also opens the test workspace. The option `--args` change
 
 The plugin finds `node_modules/.bin/moon` in the test workspace. Thus it is not necessary to add it to `PATH`.
 
+### 3.2 Do a manual test of the Debug action
+
+The tasks of the test workspace do not start Node.js. Thus use a copy of the workspace for this test. Do not change the test data.
+
+1. Copy `src/test/testData/workspace/` to a temporary directory.
+2. In the copy, add a Node.js HTTP server, for example `apps/api/server.js`.
+3. Change the command of `api:start` to `node server.js`.
+4. Run `./gradlew runWebStorm --args="<path to the copy>"`.
+5. Set a breakpoint in the request handler of the server.
+6. In the **Moon** tool window, right-click `api:start`. Then click **Debug 'api:start'**.
+7. Send a request to the server.
+
+The debugger must stop at the breakpoint. The **Debug** tool window also shows the processes of `node_modules/.bin/moon` and of the Node.js dependencies.
+When you stop the debug session, the moon process and the server must stop.
+
+To do a check of the plugin without the JavaScript plugin, disable the JavaScript plugin in the sandbox IDE. Then restart the sandbox IDE. The **Moon** tool window must not show **Debug**.
+
 ## 4. Test data
 
 The directory `src/test/testData/` contains the test data.

@@ -23,6 +23,7 @@
             <li>Find and run tasks in <b>Search Everywhere</b>, or type <code>moon</code> in <b>Run Anything</b> for target completion and any moon command. The <b>Execute Moon Task</b> toolbar button opens it for you.</li>
             <li>Run icons in the gutter of <code>moon.yml</code> and of the files in <code>.moon/tasks/</code></li>
             <li>Standard IDE run configurations with several targets, <code>--affected</code>, <code>--force</code>, pass-through arguments, and environment variables</li>
+            <li><b>Debug</b> Node.js tasks, for example a dev server: the IDE attaches the JavaScript debugger to each Node.js process that moon starts. Needs the JavaScript plugin and the JavaScript debugger plugin, for example in WebStorm or IntelliJ IDEA.</li>
         </ul>
 
         <h3>Understand task inheritance</h3>
@@ -42,7 +43,7 @@
         <h3>Works with your setup</h3>
         <ul>
             <li>Finds moon automatically in <code>node_modules/.bin/</code>, in proto, or on <code>PATH</code></li>
-            <li>Uses only the IntelliJ Platform. The editor features work with YAML configuration files and need the YAML plugin that comes bundled with the IDE.</li>
+            <li>Uses only the IntelliJ Platform. The editor features work with YAML configuration files and need the YAML plugin that comes bundled with the IDE. The <b>Debug</b> action needs the JavaScript plugin and the JavaScript debugger plugin.</li>
             <li>Requires moon v2. The plugin makes no network calls of its own and sends no telemetry. If moon cannot write its local schemas, the IDE can download them from moonrepo.dev.</li>
         </ul>
 
@@ -55,6 +56,8 @@
     <depends optional="true" config-file="moon-explorer-yaml.xml">org.jetbrains.plugins.yaml</depends>
     <!-- This dependency gives the JSON schemas of the moon configuration files. Refer to docs/adr/0006-json-schema-provider.md. -->
     <depends optional="true" config-file="moon-explorer-json.xml">com.intellij.modules.json</depends>
+    <!-- This dependency gives the Debug action for moon run configurations. Refer to docs/adr/0009-javascript-plugin-optional-dependency.md. -->
+    <depends optional="true" config-file="moon-explorer-javascript.xml">JavaScript</depends>
 
     <resource-bundle>messages.MoonExplorerBundle</resource-bundle>
 
@@ -63,6 +66,10 @@
         <extensionPoint name="configConverter" beanClass="com.intellij.lang.LanguageExtensionPoint" dynamic="true">
             <with attribute="implementationClass" implements="io.github.artptr.moonexplorer.config.ConfigConverter"/>
         </extensionPoint>
+        <!-- A provider gives the class of the moon run configurations. Refer to docs/adr/0009-javascript-plugin-optional-dependency.md. -->
+        <extensionPoint name="runConfigurationProvider"
+                        interface="io.github.artptr.moonexplorer.run.MoonRunConfigurationProvider"
+                        dynamic="true"/>
     </extensionPoints>
 
     <extensions defaultExtensionNs="com.intellij">
@@ -135,6 +142,9 @@
             <action id="MoonExplorer.RunTask"
                     class="io.github.artptr.moonexplorer.ui.RunTaskAction"
                     icon="AllIcons.Actions.Execute"/>
+            <action id="MoonExplorer.DebugTask"
+                    class="io.github.artptr.moonexplorer.ui.DebugTaskAction"
+                    icon="AllIcons.Actions.StartDebugger"/>
             <action id="MoonExplorer.RunInProjects"
                     class="io.github.artptr.moonexplorer.ui.RunInProjectsAction"
                     icon="AllIcons.Actions.Execute"/>

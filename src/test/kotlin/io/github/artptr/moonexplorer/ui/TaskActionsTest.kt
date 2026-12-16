@@ -1,5 +1,6 @@
 package io.github.artptr.moonexplorer.ui
 
+import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -45,7 +46,7 @@ class TaskActionsTest : BasePlatformTestCase() {
         return runs
     }
 
-    private fun presentation(action: SelectedTasksRunAction, context: DataContext) =
+    private fun presentation(action: AnAction, context: DataContext) =
         TestActionEvent.createTestEvent(action, context).also(action::update).presentation
 
     fun testRunActionShowsTheTarget() {
@@ -111,6 +112,35 @@ class TaskActionsTest : BasePlatformTestCase() {
         assertEquals(listOf("Run 'web:build_test'", "Edit 'web:build_test' Settings..."), presentations.map { it.text })
         assertEquals(listOf(0, 0), presentations.map { it.mnemonic })
         assertTrue(presentations.all { it.isEnabledAndVisible })
+    }
+
+    private fun debugAction(canDebug: Boolean, debugged: MutableList<String> = mutableListOf()) = DebugTaskAction().also { action ->
+        action.canDebug = { canDebug }
+        action.debug = { _, target -> debugged += target }
+    }
+
+    fun testDebugActionShowsTheTargetAndDebugsTheTask() {
+        val debugged = mutableListOf<String>()
+        val action = debugAction(canDebug = true, debugged)
+        val presentation = presentation(action, context(task))
+        assertTrue(presentation.isEnabledAndVisible)
+        assertEquals("Debug 'web:build'", presentation.text)
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
+        assertEquals(listOf("web:build"), debugged)
+    }
+
+    fun testDebugActionIsHiddenIfTheIdeCannotDebugATask() {
+        val debugged = mutableListOf<String>()
+        val action = debugAction(canDebug = false, debugged)
+        assertFalse(presentation(action, context(task)).isVisible)
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
+        assertEmpty(debugged)
+    }
+
+    fun testDebugActionIsHiddenWithoutATask() {
+        val action = debugAction(canDebug = true)
+        assertFalse(presentation(action, context(null)).isVisible)
+        assertFalse(presentation(action, context(null, tasks = buildTasks)).isVisible)
     }
 
     fun testEditSettingsActionOpensTheConfigurationOfTheTask() {

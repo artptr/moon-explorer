@@ -85,6 +85,11 @@ The **Moon** tool window shows the projects that have tasks, with their runnable
   - **Run again without the cache** (`--force`)
   - arguments passed through to the task command, such as `moon run web:test -- src/app.test.ts`
   - environment variables
+- **Debug Node.js tasks.** Choose **Debug** for a moon run configuration in the run toolbar or the gutter of `moon.yml`, or right-click a task in the tree and choose **Debug '\<target\>'**. The IDE attaches the JavaScript debugger to every Node.js process that moon starts, each on its own free port, so a breakpoint in a dev server just works. No `--inspect`, no **Attach to Process**. Notes:
+  - Needs the JavaScript plugin and the JavaScript debugger plugin (both bundled in WebStorm and IntelliJ IDEA). Without them, the plugin works as before and **Debug** is not shown. Global tasks in `.moon/tasks/` have no **Debug** in the gutter; use the tree or a run configuration.
+  - Debug adds `--force` by default, because a task that moon replays from the cache starts no process and never hits a breakpoint. `--force` also reruns the dependencies. Turn it off in the settings.
+  - The debugger also attaches to the `node_modules/.bin/moon` launcher and to Node.js tasks in the dependencies, so the **Debug** tool window can list a few extra processes.
+  - Only Node.js is supported for now.
 
 ### Understand task inheritance
 
@@ -133,7 +138,7 @@ To find template folders, the plugin runs `moon templates --json` after each loa
 ### Works with your setup
 
 - **Finds moon automatically.** It looks in `node_modules/.bin/` of the workspace first, then in proto, then on `PATH`. No global install needed.
-- **Any IntelliJ-based JetBrains IDE.** It uses only the IntelliJ Platform. WebStorm and the JavaScript plugin are optional.
+- **Any IntelliJ-based JetBrains IDE.** It uses only the IntelliJ Platform. WebStorm and the JavaScript plugin are optional; the JavaScript plugin and the JavaScript debugger plugin add **Debug** for Node.js tasks.
 - **Native IDE building blocks.** Tool windows, run configurations, Search Everywhere, Run Anything, Code Vision, inspections. Your shortcuts and habits carry over.
 - **Works offline.** The plugin makes no network calls of its own and sends no telemetry. Two things can still reach the network: the IDE's schema fallback (only if you allow remote JSON schemas), and moon itself when your workspace uses remote templates.
 
@@ -145,6 +150,7 @@ Open **Settings | Tools | Moon Explorer**, or click the gear in the **Moon** too
 |---------|---------|--------------|
 | Path to moon executable | empty (automatic search) | A path to use before the automatic search. A relative path starts at the workspace root. The page also shows which executable the plugin uses now. |
 | Time limit to load the tasks | 60 seconds | The limit for each moon command the plugin runs to load the tasks. It doesn't apply to tasks that you run. Raise it if moon downloads a toolchain on the first run. |
+| Debug: run the tasks again without the cache (`--force`) | on | Debug adds `--force` to `moon run`, so moon doesn't replay a task from the cache and the debugger can stop in it. Turn it off if rebuilding the dependencies on every debug session is too slow. |
 
 The editor features have the usual IDE switches:
 

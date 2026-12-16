@@ -61,20 +61,23 @@ abstract class SelectedDataAction<T : Any>(private val key: DataKey<T>) : DumbAw
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        val data = e.getData(key)?.takeIf(::isApplicable)
-        e.presentation.isEnabledAndVisible = e.project != null && data != null
+        val project = e.project
+        val data = project?.let { applicableData(e, it) }
+        e.presentation.isEnabledAndVisible = data != null
         // A task ID can contain '_'. Thus the text has no mnemonic.
         if (data != null) text(data)?.let { e.presentation.setText(it, false) }
     }
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        val data = e.getData(key)?.takeIf(::isApplicable) ?: return
+        val data = applicableData(e, project) ?: return
         perform(project, data)
     }
 
-    /** Gives true if the action operates on [data]. If not, the action is not visible. */
-    protected open fun isApplicable(data: T): Boolean = true
+    private fun applicableData(e: AnActionEvent, project: Project): T? = e.getData(key)?.takeIf { isApplicable(project, it) }
+
+    /** Gives true if the action operates on [data] in [project]. If not, the action is not visible. */
+    protected open fun isApplicable(project: Project, data: T): Boolean = true
 
     /** Gives the text of the action for [data], or null for the text from the bundle. */
     protected open fun text(data: T): String? = null
@@ -93,6 +96,25 @@ class RunTaskAction : SelectedTaskAction() {
     override fun perform(project: Project, data: MoonTask) {
         MoonTaskRunner.run(project, data.target)
     }
+}
+
+/**
+ * Debugs the selected task with a temporary run configuration. The action uses the configuration that [RunTaskAction] uses.
+ * The action is visible only if a program runner can debug a moon run configuration. Refer to [MoonTaskRunner.canDebug].
+ */
+class DebugTaskAction : SelectedTaskAction() {
+
+    /** Gives true if the IDE can debug a moon task. Tests replace this value with a test function. */
+    internal var canDebug: (Project) -> Boolean = MoonTaskRunner::canDebug
+
+    /** Debugs the target. Tests replace this value with a test function, because [MoonTaskRunner.debug] starts moon. */
+    internal var debug: (Project, String) -> Unit = MoonTaskRunner::debug
+
+    override fun isApplicable(project: Project, data: MoonTask): Boolean = canDebug(project)
+
+    override fun text(data: MoonTask): String = MoonExplorerBundle.message("action.MoonExplorer.DebugTask.textWithTarget", data.target)
+
+    override fun perform(project: Project, data: MoonTask) = debug(project, data.target)
 }
 
 /**
@@ -128,7 +150,7 @@ abstract class SelectedTasksRunAction(
     internal var run: (Project, List<String>, Boolean) -> Unit = MoonTaskRunner::run
 
     /** An empty list has no targets. Then moon has nothing to run. */
-    override fun isApplicable(data: List<MoonTask>): Boolean = data.isNotEmpty()
+    override fun isApplicable(project: Project, data: List<MoonTask>): Boolean = data.isNotEmpty()
 
     override fun text(data: List<MoonTask>): String = MoonExplorerBundle.message(textKey, data.size)
 

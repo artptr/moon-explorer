@@ -165,7 +165,7 @@ The functions that use the moon configuration files are for the workspace mainta
 - A run of the tasks that the local changes affect. Issue [#68](https://github.com/artptr/moon-explorer/issues/68) adds this run for the projects of a task name node in the tree. The team did not approve a run of all affected tasks in the workspace.
 - A view of the tasks that moon runs before a selected task
 - An inspection that finds tasks without a description
-- Debug of a task and more options for run configurations
+- Debug of a task and more options for run configurations. Issue [#135](https://github.com/artptr/moon-explorer/issues/135) added the options. Issue [#136](https://github.com/artptr/moon-explorer/issues/136) added the **Debug** action for Node.js tasks. Refer to [ADR 0009](../adr/0009-javascript-plugin-optional-dependency.md).
 - Filters and saved scopes (section 4.2). The team removed them from the MVP in the meeting on 2026-10-14. The groups by `stack` and the search can be satisfactory.
 - Pinned tasks. The user pins the tasks that the user runs many times. The tree shows the pinned tasks in a group at the top. The team selected pinned tasks in place of hidden tasks in the meeting on 2026-10-19. Refer to section 10. Issue [#75](https://github.com/artptr/moon-explorer/issues/75) added this function. Refer to section 11.
 - A search for tasks in **Search Everywhere** and **Run Anything**. The user can find and run a task when the **Moon** tool window is closed. Issue [#76](https://github.com/artptr/moon-explorer/issues/76)
