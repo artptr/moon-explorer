@@ -64,7 +64,6 @@ class ConfigInsights internal constructor(
      */
     fun taskKeyTargets(element: PsiElement): TaskKeyTargets? = syntax.taskKeyOf(element)?.let { index.targets(file, it.id) }
 
-
     /**
      * Gives the entries of `workspace.inheritedTasks` with a global task ID that no inherited file of the project contains.
      * moon writes in `inherited.layers` all the global tasks that the project can inherit, also the tasks that the entries remove.
