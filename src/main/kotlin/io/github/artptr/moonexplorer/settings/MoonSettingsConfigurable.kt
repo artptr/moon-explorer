@@ -11,12 +11,14 @@ import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.DocumentAdapter
+import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.COLUMNS_MEDIUM
 import com.intellij.ui.dsl.builder.COLUMNS_SHORT
 import com.intellij.ui.dsl.builder.LabelPosition
 import com.intellij.ui.dsl.builder.MAX_LINE_LENGTH_WORD_WRAP
+import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.columns
 import com.intellij.ui.dsl.builder.panel
@@ -53,6 +55,10 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
 
     /** The time limit to load the tasks, in seconds. */
     internal lateinit var timeoutField: JBTextField
+        private set
+
+    /** The option that adds --force to the command of the Debug action. Refer to [MoonSettings.debugWithoutCache]. */
+    internal lateinit var debugWithoutCacheCheckBox: JBCheckBox
         private set
 
     private var searchJob: Job? = null
@@ -109,6 +115,12 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
                     MAX_LINE_LENGTH_WORD_WRAP,
                 )
                 .validationOnInput { field -> timeoutError(field.text)?.let { error(it) } }
+                .component
+        }
+        row {
+            debugWithoutCacheCheckBox = checkBox(MoonExplorerBundle.message("settings.debugWithoutCache.label"))
+                .bindSelected(settings::debugWithoutCache)
+                .comment(MoonExplorerBundle.message("settings.debugWithoutCache.comment"), MAX_LINE_LENGTH_WORD_WRAP)
                 .component
         }
     }

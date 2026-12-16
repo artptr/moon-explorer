@@ -40,8 +40,15 @@ class MoonConfigurationFactory(type: MoonRunConfigurationType) : ConfigurationFa
     // The ID is in the saved configurations. Do not change it.
     override fun getId(): String = "moon"
 
-    override fun createTemplateConfiguration(project: Project): RunConfiguration =
-        MoonRunConfiguration(project, this, MoonExplorerBundle.message("run.configuration.type.name"))
+    /**
+     * Makes the template of the moon run configurations. The IDE makes each configuration from the template. Thus all configurations have the class of the template.
+     * If an optional module gives a [MoonRunConfigurationProvider], the provider makes the template.
+     */
+    override fun createTemplateConfiguration(project: Project): RunConfiguration {
+        val name = MoonExplorerBundle.message("run.configuration.type.name")
+        return MoonRunConfigurationProvider.EP_NAME.extensionList.firstOrNull()?.create(project, this, name)
+            ?: MoonRunConfiguration(project, this, name)
+    }
 
     override fun getOptionsClass(): Class<out BaseState> = MoonRunConfigurationOptions::class.java
 }

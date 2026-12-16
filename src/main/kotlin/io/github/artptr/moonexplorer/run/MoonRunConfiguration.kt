@@ -13,12 +13,14 @@ import com.intellij.execution.configurations.RunProfileState
 import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.runners.ExecutionEnvironment
+import com.intellij.openapi.components.service
 import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
 import com.intellij.util.execution.ParametersListUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.model.targetProjectId
 import io.github.artptr.moonexplorer.model.targetTaskId
+import io.github.artptr.moonexplorer.settings.MoonSettings
 import java.nio.file.Path
 
 /** The saved values of a moon run configuration. */
@@ -34,8 +36,9 @@ class MoonRunConfigurationOptions : LocatableRunConfigurationOptions() {
 /**
  * A run configuration that runs `moon run <targets> [--affected] [--force] [-- <arguments>]` in the workspace root.
  * The moon process gets the variables of [environmentVariables].
+ * An optional module can give a subclass with more functions, for example the Debug action. Refer to [MoonRunConfigurationProvider].
  */
-class MoonRunConfiguration(project: Project, factory: ConfigurationFactory, name: String) :
+open class MoonRunConfiguration(project: Project, factory: ConfigurationFactory, name: String) :
     LocatableConfigurationBase<MoonRunConfigurationOptions>(project, factory, name) {
 
     override fun getOptions(): MoonRunConfigurationOptions = super.getOptions() as MoonRunConfigurationOptions
@@ -102,11 +105,30 @@ class MoonRunConfiguration(project: Project, factory: ConfigurationFactory, name
      * The function reads the file system. Call this function on a background thread.
      * The platform calls [CommandLineState.startProcess] on a background thread.
      */
-    internal fun createCommandLine(): GeneralCommandLine = moonCommandLine(project, runArgs()).withEnvironmentVariables()
+    internal fun createCommandLine(): GeneralCommandLine = moonCommandLine(project, runArgs(force)).withEnvironmentVariables()
 
     /** Makes the command line in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
     internal fun createCommandLine(workspaceRoot: Path?, findExecutable: () -> Path?): GeneralCommandLine =
-        moonCommandLine(runArgs(), workspaceRoot, findExecutable).withEnvironmentVariables()
+        moonCommandLine(runArgs(force), workspaceRoot, findExecutable).withEnvironmentVariables()
+
+    /**
+     * Makes the command line for the Debug action. The command line is the same as the command line of [createCommandLine], with two changes:
+     *
+     * - If the setting [MoonSettings.debugWithoutCache] is on, the command has the option --force. If moon gets a task from the cache, no process starts and the debugger does not stop.
+     * - The environment of the command line contains `NODE_OPTIONS` of the parent environment. Refer to [copyParentNodeOptions].
+     *
+     * Throws [ExecutionException] with a message for the user if the plugin cannot find the workspace or moon.
+     * The function reads the file system. Call this function on a background thread.
+     */
+    internal fun createDebugCommandLine(): GeneralCommandLine =
+        moonCommandLine(project, runArgs(debugForce())).withEnvironmentVariables().also(::copyParentNodeOptions)
+
+    /** Makes the command line for the Debug action in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
+    internal fun createDebugCommandLine(workspaceRoot: Path?, findExecutable: () -> Path?): GeneralCommandLine =
+        moonCommandLine(runArgs(debugForce()), workspaceRoot, findExecutable).withEnvironmentVariables().also(::copyParentNodeOptions)
+
+    /** Gives true if the command of the Debug action has the option --force. */
+    private fun debugForce(): Boolean = force || project.service<MoonSettings>().debugWithoutCache
 
     /**
      * Adds the variables of [environmentVariables]. If the configuration adds the system environment variables,
@@ -116,10 +138,10 @@ class MoonRunConfiguration(project: Project, factory: ConfigurationFactory, name
         also { environmentVariables.configureCommandLine(it, true) }
 
     /**
-     * Gives the arguments `run <targets> [--affected] [--force] [-- <arguments>]`.
+     * Gives the arguments `run <targets> [--affected] [--force] [-- <arguments>]`. The arguments contain --force only if [force] is true.
      * Throws [ExecutionException] with a message for the user if the configuration has no target.
      */
-    private fun runArgs(): List<String> {
+    private fun runArgs(force: Boolean): List<String> {
         val targets = targets
         if (targets.isEmpty()) throw ExecutionException(MoonExplorerBundle.message("run.configuration.error.noTarget"))
         // The option --affected can have a value. Thus moon reads a target after --affected as its value. Put the option after the targets.
@@ -136,6 +158,26 @@ class MoonRunConfiguration(project: Project, factory: ConfigurationFactory, name
             }
         }
     }
+}
+
+/** The environment variable that contains the options of Node.js. The JavaScript debugger adds its options to this variable. */
+internal const val NODE_OPTIONS = "NODE_OPTIONS"
+
+/**
+ * Copies `NODE_OPTIONS` of the parent environment to the environment of [commandLine].
+ * The JavaScript debugger adds its options to the value of `NODE_OPTIONS` in the environment of the command line.
+ * The value in the environment of the command line replaces the value in the parent environment. Without this copy, the process loses the value of the user.
+ * The function does not change [commandLine] if its environment contains `NODE_OPTIONS`, or if the process does not get the parent environment.
+ */
+internal fun copyParentNodeOptions(commandLine: GeneralCommandLine) {
+    if (commandLine.parentEnvironmentType == GeneralCommandLine.ParentEnvironmentType.NONE) return
+    copyParentNodeOptions(commandLine.environment, commandLine.parentEnvironment)
+}
+
+/** Copies `NODE_OPTIONS` from [parentEnvironment] to [environment] if [environment] does not contain it. Tests give the values. */
+internal fun copyParentNodeOptions(environment: MutableMap<String, String>, parentEnvironment: Map<String, String>) {
+    if (NODE_OPTIONS in environment) return
+    parentEnvironment[NODE_OPTIONS]?.let { environment[NODE_OPTIONS] = it }
 }
 
 /**

@@ -41,6 +41,7 @@ class MoonToolWindowTest : BasePlatformTestCase() {
         assertEquals(
             listOf(
                 "MoonExplorer.RunTask",
+                "MoonExplorer.DebugTask",
                 "MoonExplorer.RunInProjects",
                 "MoonExplorer.RunAffectedInProjects",
                 "MoonExplorer.RunSelectedTasks",

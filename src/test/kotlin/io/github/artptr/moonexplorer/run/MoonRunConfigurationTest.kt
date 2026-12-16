@@ -8,16 +8,27 @@ import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.runners.ExecutionEnvironmentBuilder
 import com.intellij.execution.runners.ProgramRunner
+import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.ui.UIUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
+import io.github.artptr.moonexplorer.settings.MoonSettings
+import io.github.artptr.moonexplorer.settings.resetForTests
 import org.jdom.Element
 import org.junit.Assert
 import java.nio.file.Path
 import javax.swing.JEditorPane
 
 class MoonRunConfigurationTest : BasePlatformTestCase() {
+
+    override fun tearDown() {
+        try {
+            project.service<MoonSettings>().resetForTests()
+        } finally {
+            super.tearDown()
+        }
+    }
 
     private val workspace = Path.of("/work/shop")
     private val moon = Path.of("/work/shop/node_modules/.bin/moon")
@@ -109,6 +120,55 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
         // On Unix, GeneralCommandLine adds PWD for the working directory. On Windows, it does not add PWD.
         // The process does not get other variables, for example PATH.
         assertEquals(mapOf("DEBUG" to "*"), commandLine.effectiveEnvironment - "PWD")
+    }
+
+    fun testDebugCommandLineHasForceBeforeTwoDashesByDefault() {
+        val configuration = configuration("api:start").also { it.arguments = "--port 3000" }
+        val commandLine = configuration.createDebugCommandLine(workspace) { moon }
+        assertEquals(listOf("run", "api:start", "--force", "--", "--port", "3000"), commandLine.parametersList.list)
+        // The command of the Run action does not change.
+        assertEquals(listOf("run", "api:start", "--", "--port", "3000"), configuration.createCommandLine(workspace) { moon }.parametersList.list)
+    }
+
+    fun testDebugCommandLineHasForceOneTime() {
+        val configuration = configuration("api:start").also { it.force = true }
+        assertEquals(listOf("run", "api:start", "--force"), configuration.createDebugCommandLine(workspace) { moon }.parametersList.list)
+    }
+
+    fun testDebugCommandLineWithoutTheSettingUsesTheForceOptionOfTheConfiguration() {
+        project.service<MoonSettings>().debugWithoutCache = false
+        val configuration = configuration("api:start")
+        assertEquals(listOf("run", "api:start"), configuration.createDebugCommandLine(workspace) { moon }.parametersList.list)
+        configuration.force = true
+        assertEquals(listOf("run", "api:start", "--force"), configuration.createDebugCommandLine(workspace) { moon }.parametersList.list)
+    }
+
+    fun testDebugCommandLineKeepsNodeOptionsOfTheConfiguration() {
+        val configuration = configuration().also {
+            it.environmentVariables = EnvironmentVariablesData.create(mapOf("NODE_OPTIONS" to "--max-old-space-size=4096"), true)
+        }
+        val commandLine = configuration.createDebugCommandLine(workspace) { moon }
+        assertEquals("--max-old-space-size=4096", commandLine.environment["NODE_OPTIONS"])
+    }
+
+    fun testCopyParentNodeOptionsCopiesOnlyAMissingValue() {
+        val parent = mapOf("NODE_OPTIONS" to "--enable-source-maps", "PATH" to "/usr/bin")
+        val empty = mutableMapOf<String, String>()
+        copyParentNodeOptions(empty, parent)
+        assertEquals(mapOf("NODE_OPTIONS" to "--enable-source-maps"), empty)
+        val own = mutableMapOf("NODE_OPTIONS" to "--trace-warnings")
+        copyParentNodeOptions(own, parent)
+        assertEquals(mapOf("NODE_OPTIONS" to "--trace-warnings"), own)
+        val none = mutableMapOf<String, String>()
+        copyParentNodeOptions(none, mapOf("PATH" to "/usr/bin"))
+        assertEmpty(none.keys)
+    }
+
+    fun testDebugCommandLineWithoutTheSystemEnvironmentGetsNoParentNodeOptions() {
+        val configuration = configuration().also {
+            it.environmentVariables = EnvironmentVariablesData.create(mapOf("DEBUG" to "*"), false)
+        }
+        assertEquals(mapOf("DEBUG" to "*"), configuration.createDebugCommandLine(workspace) { moon }.environment)
     }
 
     fun testCommandLineKeepsTheColors() {

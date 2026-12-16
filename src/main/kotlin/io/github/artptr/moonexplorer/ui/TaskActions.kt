@@ -96,6 +96,31 @@ class RunTaskAction : SelectedTaskAction() {
 }
 
 /**
+ * Debugs the selected task with a temporary run configuration. The action uses the configuration that [RunTaskAction] uses.
+ * The action is visible only if a program runner can debug a moon run configuration. Refer to [MoonTaskRunner.canDebug].
+ */
+class DebugTaskAction : SelectedTaskAction() {
+
+    /** Gives true if the IDE can debug a moon task. Tests replace this value with a test function. */
+    internal var canDebug: (Project) -> Boolean = MoonTaskRunner::canDebug
+
+    /** Debugs the target. Tests replace this value with a test function, because [MoonTaskRunner.debug] starts moon. */
+    internal var debug: (Project, String) -> Unit = MoonTaskRunner::debug
+
+    override fun update(e: AnActionEvent) {
+        super.update(e)
+        val project = e.project
+        if (e.presentation.isVisible && (project == null || !canDebug(project))) e.presentation.isEnabledAndVisible = false
+    }
+
+    override fun text(data: MoonTask): String = MoonExplorerBundle.message("action.MoonExplorer.DebugTask.textWithTarget", data.target)
+
+    override fun perform(project: Project, data: MoonTask) {
+        if (canDebug(project)) debug(project, data.target)
+    }
+}
+
+/**
  * Opens the run configuration of the selected task in the configuration dialog.
  * The action uses the configuration that [RunTaskAction] uses.
  * If there is no configuration without the option --affected, the dialog shows a new one. Refer to [MoonTaskRunner.editConfiguration].

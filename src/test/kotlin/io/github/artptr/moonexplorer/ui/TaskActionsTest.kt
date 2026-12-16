@@ -113,6 +113,35 @@ class TaskActionsTest : BasePlatformTestCase() {
         assertTrue(presentations.all { it.isEnabledAndVisible })
     }
 
+    private fun debugAction(canDebug: Boolean, debugged: MutableList<String> = mutableListOf()) = DebugTaskAction().also { action ->
+        action.canDebug = { canDebug }
+        action.debug = { _, target -> debugged += target }
+    }
+
+    fun testDebugActionShowsTheTargetAndDebugsTheTask() {
+        val debugged = mutableListOf<String>()
+        val action = debugAction(canDebug = true, debugged)
+        val presentation = TestActionEvent.createTestEvent(action, context(task)).also(action::update).presentation
+        assertTrue(presentation.isEnabledAndVisible)
+        assertEquals("Debug 'web:build'", presentation.text)
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
+        assertEquals(listOf("web:build"), debugged)
+    }
+
+    fun testDebugActionIsHiddenIfTheIdeCannotDebugATask() {
+        val debugged = mutableListOf<String>()
+        val action = debugAction(canDebug = false, debugged)
+        assertFalse(TestActionEvent.createTestEvent(action, context(task)).also(action::update).presentation.isVisible)
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
+        assertEmpty(debugged)
+    }
+
+    fun testDebugActionIsHiddenWithoutATask() {
+        val action = debugAction(canDebug = true)
+        assertFalse(TestActionEvent.createTestEvent(action, context(null)).also(action::update).presentation.isVisible)
+        assertFalse(TestActionEvent.createTestEvent(action, context(null, tasks = buildTasks)).also(action::update).presentation.isVisible)
+    }
+
     fun testEditSettingsActionOpensTheConfigurationOfTheTask() {
         val action = EditTaskSettingsAction()
         val edited = mutableListOf<String>()

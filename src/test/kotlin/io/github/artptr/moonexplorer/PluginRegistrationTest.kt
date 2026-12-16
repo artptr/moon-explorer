@@ -5,6 +5,8 @@ import com.intellij.execution.configurations.ConfigurationType
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.ErrorReportSubmitter
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import io.github.artptr.moonexplorer.javascript.NodeDebugMoonRunConfigurationProvider
+import io.github.artptr.moonexplorer.run.MoonRunConfigurationProvider
 import io.github.artptr.moonexplorer.run.MoonRunConfigurationType
 
 /** Examines the entries of `plugin.xml` that have no other test. */
@@ -22,6 +24,10 @@ class PluginRegistrationTest : BasePlatformTestCase() {
 
     fun testRunConfigurationTypeIsRegistered() {
         assertTrue(ConfigurationType.CONFIGURATION_TYPE_EP.extensionList.any { it is MoonRunConfigurationType })
+    }
+
+    fun testJavaScriptRunConfigurationProviderIsRegistered() {
+        assertTrue(MoonRunConfigurationProvider.EP_NAME.extensionList.any { it is NodeDebugMoonRunConfigurationProvider })
     }
 
     fun testNpmDependencySupportIsRegistered() {

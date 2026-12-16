@@ -46,6 +46,14 @@ class MoonSettingsTest : BasePlatformTestCase() {
         assertEquals(TaskGrouping.TASK_NAME, loaded.mainGroup)
     }
 
+    // ADR 0009: the Debug action adds --force by default.
+    fun testDebugWithoutCacheIsOnByDefaultAndKeptAfterSaveAndLoad() {
+        assertTrue(load("""<component name="MoonExplorerSettings" />""").debugWithoutCache)
+        val settings = MoonSettings()
+        settings.debugWithoutCache = false
+        assertFalse(load(JDOMUtil.write(XmlSerializer.serialize(settings.state))).debugWithoutCache)
+    }
+
     fun testBlankPathIsSavedAsEmpty() {
         val settings = MoonSettings()
         settings.executablePath = "   "

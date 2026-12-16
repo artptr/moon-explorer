@@ -139,6 +139,19 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         assertEquals(second.toString(), configurable.foundField.text)
     }
 
+    fun testPageShowsAndSavesTheDebugOption() {
+        configurable.createComponent()
+        configurable.reset()
+        assertTrue(configurable.debugWithoutCacheCheckBox.isSelected)
+        configurable.debugWithoutCacheCheckBox.isSelected = false
+        assertTrue(configurable.isModified)
+        configurable.apply()
+        assertFalse(settings.debugWithoutCache)
+        settings.debugWithoutCache = true
+        configurable.reset()
+        assertTrue(configurable.debugWithoutCacheCheckBox.isSelected)
+    }
+
     fun testPageShowsTheSavedTimeout() {
         settings.timeoutSeconds = 300
         configurable.createComponent()

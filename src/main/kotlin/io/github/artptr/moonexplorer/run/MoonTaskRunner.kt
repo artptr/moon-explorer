@@ -1,10 +1,13 @@
 package io.github.artptr.moonexplorer.run
 
+import com.intellij.execution.Executor
 import com.intellij.execution.ProgramRunnerUtil
 import com.intellij.execution.RunManager
 import com.intellij.execution.RunnerAndConfigurationSettings
+import com.intellij.execution.executors.DefaultDebugExecutor
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.impl.RunDialog
+import com.intellij.execution.runners.ProgramRunner
 import com.intellij.openapi.project.Project
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 
@@ -22,8 +25,29 @@ object MoonTaskRunner {
      * If there is a run configuration with the same targets and the same [affected] value, the function uses it.
      */
     fun run(project: Project, targets: List<String>, affected: Boolean = false) {
-        val settings = findOrCreate(project, targets, affected)
-        ProgramRunnerUtil.executeConfiguration(settings, DefaultRunExecutor.getRunExecutorInstance())
+        execute(project, targets, affected, DefaultRunExecutor.getRunExecutorInstance())
+    }
+
+    /**
+     * Debugs [target] with a temporary run configuration. If there is a run configuration for [target], the function uses it, the same as [run].
+     * The Debug action is available only if [canDebug] gives true.
+     */
+    fun debug(project: Project, target: String) {
+        execute(project, listOf(target), affected = false, DefaultDebugExecutor.getDebugExecutorInstance())
+    }
+
+    /**
+     * Gives true if a program runner can debug the moon run configurations of [project].
+     * The function examines the template configuration. All moon run configurations have the class of the template.
+     * The JavaScript module gives a configuration class that the JavaScript debugger can debug. Refer to [MoonRunConfigurationProvider].
+     */
+    fun canDebug(project: Project): Boolean {
+        val template = RunManager.getInstance(project).getConfigurationTemplate(MoonRunConfigurationType.getInstance().factory)
+        return ProgramRunner.getRunner(DefaultDebugExecutor.EXECUTOR_ID, template.configuration) != null
+    }
+
+    private fun execute(project: Project, targets: List<String>, affected: Boolean, executor: Executor) {
+        ProgramRunnerUtil.executeConfiguration(findOrCreate(project, targets, affected), executor)
     }
 
     /**

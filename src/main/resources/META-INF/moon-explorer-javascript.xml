@@ -1,0 +1,7 @@
+<!-- This file registers the classes that use the JavaScript plugin. The IDE loads this file only when the JavaScript plugin is active. -->
+<!-- Refer to docs/adr/0009-javascript-plugin-optional-dependency.md. -->
+<idea-plugin>
+    <extensions defaultExtensionNs="io.github.artptr.moonexplorer">
+        <runConfigurationProvider implementation="io.github.artptr.moonexplorer.javascript.NodeDebugMoonRunConfigurationProvider"/>
+    </extensions>
+</idea-plugin>
