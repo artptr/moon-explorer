@@ -27,7 +27,7 @@ internal fun openConfigTarget(project: Project, target: SourceFile) {
  * Opens [target] in the editor. If [SourceFile.taskId] is not null, the editor shows the task key. Refer to [taskKeyOffset].
  * If the function does not find the key, the editor shows the first line.
  *
- * This is the only function that opens a configuration file at a task key. **Jump to Source**, the hints, and the gutter icons use it.
+ * This is the only function that opens a configuration file at a task key. **Jump to Source**, the hints, and the inheritance icons use it.
  * Thus they open the same line for a task key. **Go to Declaration** gives PSI elements to the IDE. It finds these elements with
  * the same converter. Refer to [taskKeyElement].
  *

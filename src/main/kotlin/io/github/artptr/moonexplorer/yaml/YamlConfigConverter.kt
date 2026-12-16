@@ -7,13 +7,16 @@ import com.intellij.psi.util.PsiTreeUtil
 import io.github.artptr.moonexplorer.config.*
 import org.jetbrains.yaml.psi.*
 
+/** The top-level key that contains the task keys. */
+private const val TASKS_KEY = "tasks"
+
 /** Gives the [ConfigSyntax] of a YAML configuration file. The converter reads only the first YAML document of the file. */
 class YamlConfigConverter : ConfigConverter {
 
     override fun convert(file: PsiFile): ConfigSyntax? {
         val yaml = file as? YAMLFile ?: return null
         val root = yaml.documents.firstOrNull()?.topLevelValue as? YAMLMapping
-        val tasks = root?.getKeyValueByKey("tasks")
+        val tasks = root?.getKeyValueByKey(TASKS_KEY)
         val taskKeys = (tasks?.value as? YAMLMapping)?.keyValues.orEmpty().mapNotNull { keyValue ->
             keyLeaf(keyValue)?.let { ConfigKey(keyValue.keyText, it) }
         }

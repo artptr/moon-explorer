@@ -11,7 +11,7 @@ import kotlin.io.path.extension
  * A configuration file of a task or a project. [path] is absolute.
  * [taskId] is the task key to find in the file. In an inherited file, it is the global task ID.
  * If [taskId] is null, the IDE opens the file at the first line.
- * [taskId] is not null for files in all formats. The function that opens the file finds the key if it can. Refer to `config.openConfigFile`.
+ * The plugin keeps [taskId] for a file in any format. The function that opens the file finds the key if it can. Refer to `config.openConfigFile`.
  */
 data class SourceFile(val path: Path, val taskId: String?)
 

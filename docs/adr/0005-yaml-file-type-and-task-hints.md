@@ -173,6 +173,8 @@ This is an example of the registration:
 - The IDE shows no hints in configuration files in JSON, JSONC, TOML, HCL, or Pkl. A later issue can add a converter for each format. Each format with a converter gets an optional descriptor file, as in ADR 0004.
 - Option C makes more work for issue #100 than option A, because issue #100 adds the model and the extension point.
 - The run icons of ADR 0004 continue to read the YAML PSI. A later issue can change them to use the model.
+
+  **NOTE:** Issue [#173](https://github.com/artptr/moon-explorer/issues/173) changed the run icons to use the model. Now they find the task keys with the converter of the file.
 - These items of issue #99 remain open. A test in the IDE or a check after the release must answer them:
   - Does the IDE suggest a plugin for a file name mask when the file already has the YAML file type?
   - Does JetBrains Marketplace show `moon.yml` and `moon.yaml` in its index of plugin features after the release?

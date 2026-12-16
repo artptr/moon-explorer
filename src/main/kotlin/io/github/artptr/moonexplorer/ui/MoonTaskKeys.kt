@@ -3,6 +3,7 @@ package io.github.artptr.moonexplorer.ui
 import com.intellij.openapi.components.service
 import com.intellij.psi.PsiElement
 import io.github.artptr.moonexplorer.config.configSyntax
+import io.github.artptr.moonexplorer.config.hasConfigConverter
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.TaskKeyTargets
 import io.github.artptr.moonexplorer.model.configFilePath
@@ -17,8 +18,10 @@ import io.github.artptr.moonexplorer.model.lastLoaded
  */
 internal fun taskKeyTargetsAt(element: PsiElement): TaskKeyTargets? {
     if (element.firstChild != null) return null
-    val state = element.project.service<MoonTasksService>().state.value.lastLoaded ?: return null
     val file = element.containingFile ?: return null
+    // The producer gets elements of all files. A file in a language without a converter has no task keys.
+    if (!hasConfigConverter(file)) return null
+    val state = element.project.service<MoonTasksService>().state.value.lastLoaded ?: return null
     val key = configSyntax(file)?.taskKeyOf(element) ?: return null
     val path = file.originalFile.virtualFile?.configFilePath() ?: return null
     return state.inheritanceIndex.targets(path, key.id)
