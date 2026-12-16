@@ -1,6 +1,6 @@
 # 0009. Use the JavaScript plugin as an optional dependency for the Debug action
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-16
 
 ## Context
