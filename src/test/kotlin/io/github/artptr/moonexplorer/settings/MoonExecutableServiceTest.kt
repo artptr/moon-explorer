@@ -28,9 +28,26 @@ class MoonExecutableServiceTest : BasePlatformTestCase() {
         return root
     }
 
-    fun testFindUsesTheWorkspaceRootOfTheProjectDirectory() {
+    fun testCheckUsesTheWorkspaceRootOfTheProjectDirectory() {
         val root = workspace()
-        val result = service.find("", root.resolve("apps/web"), env)
-        assertEquals(root.toRealPath().resolve("node_modules/.bin/$FAKE_MOON_NAME"), result.executable?.toRealPath())
+        val result = service.check("", root.resolve("apps/web"), env)
+        assertEquals(root.toRealPath().resolve("node_modules/.bin/$FAKE_MOON_NAME"), result.search.executable?.toRealPath())
+        assertNull("An empty field gives no configured path", result.configured)
     }
+
+    fun testCheckResolvesARelativePathFromTheWorkspaceRoot() {
+        val root = workspace()
+        val result = service.check("tools/moon", root.resolve("apps/web"), env)
+        assertEquals(root.resolve("tools/moon").toRealPathOfParentOrSelf(), result.configured?.toRealPathOfParentOrSelf())
+        // The file does not exist. Thus the search continues and finds node_modules/.bin/moon.
+        assertEquals(root.toRealPath().resolve("node_modules/.bin/$FAKE_MOON_NAME"), result.search.executable?.toRealPath())
+    }
+
+    fun testCheckResolvesTheHomeDirectory() {
+        val result = service.check("~/bin/moon", null, env)
+        assertEquals(env.userHome.resolve("bin/moon"), result.configured)
+    }
+
+    /** The temporary directory can be a symbolic link, for example on macOS. The file can be missing. Thus resolve the workspace root only. */
+    private fun Path.toRealPathOfParentOrSelf(): Path = parent.parent.toRealPath().resolve(parent.fileName).resolve(fileName)
 }

@@ -11,6 +11,7 @@ import com.intellij.execution.configurations.LocatableRunConfigurationOptions
 import com.intellij.execution.configurations.RunConfiguration
 import com.intellij.execution.configurations.RunProfileState
 import com.intellij.execution.configurations.RuntimeConfigurationError
+import com.intellij.execution.configurations.RuntimeConfigurationWarning
 import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.openapi.components.service
@@ -18,6 +19,9 @@ import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
 import com.intellij.util.execution.ParametersListUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
+import io.github.artptr.moonexplorer.model.MoonTasksService
+import io.github.artptr.moonexplorer.model.WorkspaceTasks
+import io.github.artptr.moonexplorer.model.loadedTasks
 import io.github.artptr.moonexplorer.model.targetProjectId
 import io.github.artptr.moonexplorer.model.targetTaskId
 import io.github.artptr.moonexplorer.settings.MoonSettings
@@ -91,10 +95,21 @@ open class MoonRunConfiguration(project: Project, factory: ConfigurationFactory,
 
     override fun suggestedName(): String? = targets.takeIf { it.isNotEmpty() }?.let { configurationName(it, affected) }
 
-    override fun getConfigurationEditor(): SettingsEditor<out RunConfiguration> = MoonRunConfigurationEditor()
+    override fun getConfigurationEditor(): SettingsEditor<out RunConfiguration> = MoonRunConfigurationEditor(project)
 
+    /**
+     * Throws [RuntimeConfigurationError] if the configuration has no target.
+     * Throws [RuntimeConfigurationWarning] if the loaded tasks do not contain a target. Refer to [unknownTargets].
+     * The function reads only the last state of [MoonTasksService]. It does not start moon. Thus it can run on the EDT.
+     */
     override fun checkConfiguration() {
+        val targets = targets
         if (targets.isEmpty()) throw RuntimeConfigurationError(MoonExplorerBundle.message("run.configuration.error.noTarget"))
+        val tasks = project.service<MoonTasksService>().state.value.loadedTasks ?: return
+        val unknown = unknownTargets(targets, tasks)
+        if (unknown.isNotEmpty()) {
+            throw RuntimeConfigurationWarning(MoonExplorerBundle.message("run.configuration.warning.unknownTargets", unknown.joinToString(" ")))
+        }
     }
 
     override fun getState(executor: Executor, environment: ExecutionEnvironment): RunProfileState =
@@ -175,6 +190,24 @@ internal fun copyParentNodeOptions(environment: MutableMap<String, String>, pare
     if (NODE_OPTIONS in environment) return
     parentEnvironment[NODE_OPTIONS]?.let { environment[NODE_OPTIONS] = it }
 }
+
+/**
+ * Gives the targets in [targets] that [tasks] does not contain, in the sequence of [targets], without duplicates.
+ * The function examines only plain targets with the format `<project>:<task>`. It ignores the target scopes of moon,
+ * for example `:build` (all projects), `^:build` (dependencies), `~:build` (this project), and `#tag:build` (projects with a tag).
+ * It also ignores a target without `:`.
+ */
+internal fun unknownTargets(targets: List<String>, tasks: WorkspaceTasks): List<String> =
+    targets.filter { isPlainTarget(it) && it !in tasks.tasksByTarget }.distinct()
+
+/** Gives true if [target] has the format `<project>:<task>`, and the project ID does not start with a scope character of moon. */
+private fun isPlainTarget(target: String): Boolean {
+    val separator = target.lastIndexOf(':')
+    return separator > 0 && separator < target.length - 1 && target.first() !in TARGET_SCOPE_CHARS
+}
+
+/** The first characters of the target scopes of moon: `^` (dependencies), `~` (this project), and `#` (tag). */
+private const val TARGET_SCOPE_CHARS = "^~#"
 
 /**
  * Gives true if this configuration runs [targets] in the same sequence with the same [affected] value.

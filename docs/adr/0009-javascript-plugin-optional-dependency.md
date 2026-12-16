@@ -108,7 +108,7 @@ Obey these rules:
    It also does not call `beforeBaseConfiguring`. That function adds `--inspect` to the parameters of the command, and moon cannot use this parameter.
    If `afterBaseConfiguring` does not change `NODE_OPTIONS`, the state stops the debug session with an error message.
 8. Before the configurator changes the command line, copy `NODE_OPTIONS` from the parent environment to the command line. Thus the debugger keeps the value of the user.
-9. The **Debug** action adds the option `--force` to `moon run`. The setting **Debug: run the tasks again without the cache** on the settings page turns off this option. The default value is on.
+9. The **Debug** action adds the option `--force` to `moon run`. The setting **Debug always runs without the cache (--force)** on the settings page turns off this option. The default value is on.
 10. The **Moon** tool window shows **Debug** for one selected task only if a program runner can debug a moon run configuration.
 
 The answers to the questions in the issue are:

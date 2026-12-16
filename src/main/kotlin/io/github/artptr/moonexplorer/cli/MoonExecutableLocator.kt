@@ -75,13 +75,24 @@ object MoonExecutableLocator {
      * A relative path starts at [workspaceRoot].
      */
     private fun configuredPath(settingsPath: String?, workspaceRoot: Path?, userHome: Path): Path? {
+        val configured = resolveSettingsPath(settingsPath, workspaceRoot, userHome)
+        if (configured == null && !settingsPath.isNullOrBlank()) {
+            thisLogger().warn("The path to moon in the settings is not valid or has no workspace root: ${settingsPath.trim()}")
+        }
+        return configured
+    }
+
+    /**
+     * Gives the path from [settingsPath] in the same way as [find]: a `~` at the start is [userHome], and a relative path starts at [workspaceRoot].
+     * Gives null if [settingsPath] is empty or not valid, or if it is relative and [workspaceRoot] is null.
+     * The settings page compares this path with the executable that [find] gives. This function does not examine the file system.
+     */
+    fun resolveSettingsPath(settingsPath: String?, workspaceRoot: Path?, userHome: Path): Path? {
         val settingsText = settingsPath?.trim().orEmpty()
         if (settingsText.isEmpty()) return null
         val parsed = toPath(settingsText, userHome)
         // Do not use a relative path from the working directory of the IDE. That directory has no relation to the workspace.
-        val configured = if (parsed == null || parsed.isAbsolute) parsed else workspaceRoot?.resolve(parsed)
-        if (configured == null) thisLogger().warn("The path to moon in the settings is not valid or has no workspace root: $settingsText")
-        return configured
+        return if (parsed == null || parsed.isAbsolute) parsed else workspaceRoot?.resolve(parsed)
     }
 
     /**

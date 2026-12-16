@@ -237,7 +237,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
     }
 
     fun testEditorChangesTheTarget() {
-        val editor = MoonRunConfigurationEditor()
+        val editor = MoonRunConfigurationEditor(project)
         try {
             editor.component
             editor.resetFrom(configuration("web:lint"))
@@ -258,7 +258,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
     }
 
     fun testEditorChangesTheArgumentsTheEnvironmentAndForce() {
-        val editor = MoonRunConfigurationEditor()
+        val editor = MoonRunConfigurationEditor(project)
         try {
             editor.component
             val environment = EnvironmentVariablesData.create(mapOf("DEBUG" to "*"), false)
@@ -287,15 +287,14 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
     }
 
     fun testEditorCommentShowsTheFullText() {
-        // The comment is HTML. Text in angle brackets, for example <target>, does not show.
-        val editor = MoonRunConfigurationEditor()
+        // The comment is HTML. The full text must show, also the text after --.
+        val editor = MoonRunConfigurationEditor(project)
         try {
             val texts = UIUtil.findComponentsOfType(editor.component, JEditorPane::class.java)
                 .map { it.document.getText(0, it.document.length) }
-            assertTrue("Comments: $texts", texts.any { "moon run with these targets in the workspace root" in it })
-            assertTrue("Comments: $texts", texts.any { "adds them after -- at the end of the command" in it })
-            assertTrue("Comments: $texts", texts.any { "Adds the option --force." in it })
-            assertTrue("Comments: $texts", texts.any { "Then add PATH. The npm package of moon uses PATH to find Node.js." in it })
+            assertTrue("Comments: $texts", texts.any { it.trim() == MoonExplorerBundle.message("run.configuration.target.comment") })
+            assertTrue("Comments: $texts", texts.any { it.trim() == MoonExplorerBundle.message("run.configuration.arguments.comment") })
+            assertTrue("Comments: $texts", texts.any { it.trim() == MoonExplorerBundle.message("run.configuration.force.comment") })
         } finally {
             Disposer.dispose(editor)
         }
