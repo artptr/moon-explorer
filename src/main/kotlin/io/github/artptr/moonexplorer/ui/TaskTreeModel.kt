@@ -8,6 +8,8 @@ import com.intellij.ui.speedSearch.SpeedSearchUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.MoonIcons
 import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.settings.TaskCategory
+import io.github.artptr.moonexplorer.settings.TaskGrouping
 import javax.swing.Icon
 import javax.swing.JTree
 import javax.swing.tree.DefaultMutableTreeNode
@@ -47,6 +49,17 @@ fun buildTaskTree(
         projectsByValue.forEach { (value, projects) -> root.add(CategoryNode(category, value).also { addGroups(it, projects, grouping) }) }
     }
     return root
+}
+
+/**
+ * Gives the values of [project] for this category. Each value is in the collection only one time. The collection is empty if the project
+ * has no value. [TaskCategory.NONE] has no values. The tree adds the project one time below the node of each value.
+ */
+internal fun TaskCategory.valuesFor(project: MoonProject): Collection<String> = when (this) {
+    TaskCategory.NONE -> emptyList()
+    TaskCategory.STACK -> listOfNotNull(project.stack)
+    TaskCategory.LAYER -> listOfNotNull(project.layer)
+    TaskCategory.TAG -> project.tags
 }
 
 /** Adds the nodes of [grouping] for [projects] to [parent]. */

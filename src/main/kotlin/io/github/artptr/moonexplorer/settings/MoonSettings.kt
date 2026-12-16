@@ -1,8 +1,6 @@
 package io.github.artptr.moonexplorer.settings
 
 import com.intellij.openapi.components.*
-import io.github.artptr.moonexplorer.model.TaskCategory
-import io.github.artptr.moonexplorer.model.TaskGrouping
 
 /**
  * The settings of the plugin for the IDE project, and the state of the Moon tool window.

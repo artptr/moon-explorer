@@ -5,8 +5,8 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.project.DumbAware
-import io.github.artptr.moonexplorer.model.TaskCategory
-import io.github.artptr.moonexplorer.model.TaskGrouping
+import io.github.artptr.moonexplorer.settings.TaskCategory
+import io.github.artptr.moonexplorer.settings.TaskGrouping
 
 /** The content of the Moon tool window. The actions of the toolbar use it. */
 val TASKS_PANEL: DataKey<MoonTasksPanel> = DataKey.create("MoonExplorer.TasksPanel")

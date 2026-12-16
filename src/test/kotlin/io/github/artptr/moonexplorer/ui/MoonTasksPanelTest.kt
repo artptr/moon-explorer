@@ -11,6 +11,8 @@ import com.intellij.ui.treeStructure.Tree
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.model.*
 import io.github.artptr.moonexplorer.settings.MoonSettings
+import io.github.artptr.moonexplorer.settings.TaskCategory
+import io.github.artptr.moonexplorer.settings.TaskGrouping
 import io.github.artptr.moonexplorer.testData.LargeQueryProjectsJson
 import io.github.artptr.moonexplorer.testData.TestData
 import java.nio.file.Path

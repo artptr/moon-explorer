@@ -3,8 +3,6 @@ package io.github.artptr.moonexplorer.settings
 import com.intellij.openapi.util.JDOMUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.xmlb.XmlSerializer
-import io.github.artptr.moonexplorer.model.TaskCategory
-import io.github.artptr.moonexplorer.model.TaskGrouping
 
 class MoonSettingsTest : BasePlatformTestCase() {
 

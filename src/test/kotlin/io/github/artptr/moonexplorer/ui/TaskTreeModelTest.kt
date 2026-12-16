@@ -5,6 +5,8 @@ import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.treeStructure.Tree
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.settings.TaskCategory
+import io.github.artptr.moonexplorer.settings.TaskGrouping
 import io.github.artptr.moonexplorer.testData.TestData
 import javax.swing.tree.DefaultMutableTreeNode
 
@@ -151,6 +153,25 @@ class TaskTreeModelTest : BasePlatformTestCase() {
         val tree = buildTaskTree(single, TaskCategory.STACK)
         assertEquals(listOf("frontend"), tree.childNames())
         assertEquals(listOf("a"), tree.child("frontend").childNames())
+    }
+
+    fun testCategoryValuesComeFromTheProject() {
+        val project = MoonProject("a", emptyList(), stack = "frontend", layer = "application", tags = setOf("react", "public"))
+        assertEquals(emptyList<String>(), TaskCategory.NONE.valuesFor(project).toList())
+        assertEquals(listOf("frontend"), TaskCategory.STACK.valuesFor(project).toList())
+        assertEquals(listOf("application"), TaskCategory.LAYER.valuesFor(project).toList())
+        assertEquals(listOf("react", "public"), TaskCategory.TAG.valuesFor(project).toList())
+    }
+
+    fun testProjectWithoutValuesHasNoCategoryValues() {
+        val project = MoonProject("a", emptyList())
+        assertTrue(TaskCategory.entries.all { it.valuesFor(project).isEmpty() })
+    }
+
+    fun testTagCategoryGivesEachTagOfARecordedProject() {
+        val projects = tasks.projects.associateBy { it.id }
+        assertEquals(listOf("react", "public"), TaskCategory.TAG.valuesFor(projects.getValue("web")).toList())
+        assertEquals(emptyList<String>(), TaskCategory.TAG.valuesFor(projects.getValue("icons")).toList())
     }
 
     fun testCategoryNodeKeysAreDifferentForEachCategory() {
