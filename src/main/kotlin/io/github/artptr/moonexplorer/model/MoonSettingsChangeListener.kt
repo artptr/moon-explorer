@@ -10,8 +10,5 @@ import io.github.artptr.moonexplorer.settings.MoonSettingsListener
  */
 class MoonSettingsChangeListener(private val project: Project) : MoonSettingsListener {
 
-    override fun settingsChanged() {
-        if (project.isDisposed) return
-        project.service<MoonTasksService>().refresh()
-    }
+    override fun settingsChanged() = project.service<MoonTasksService>().refresh()
 }

@@ -10,9 +10,8 @@ class QueryProjectsParserTest {
 
     private fun project(id: String) = recorded.projects.single { it.id == id }
 
-    /** Gives the [value] of each project in [json] as a list. The list is empty if the project has no value. */
-    private fun values(json: String, value: (MoonProject) -> String?) =
-        QueryProjectsParser.parse(json).projects.associate { it.id to listOfNotNull(value(it)) }
+    /** Gives the [value] of each project in [json]. */
+    private fun values(json: String, value: (MoonProject) -> String?) = QueryProjectsParser.parse(json).projects.associate { it.id to value(it) }
 
     @Test
     fun recordedOutputHasAllProjectsWithTasksInOrder() {
@@ -288,7 +287,7 @@ class QueryProjectsParserTest {
             ]}
         """
         // moon gives "unknown" if the project does not set stack.
-        assertEquals(mapOf("a" to emptyList<String>(), "b" to emptyList(), "c" to emptyList()), values(json, MoonProject::stack))
+        assertEquals(mapOf("a" to null, "b" to null, "c" to null), values(json, MoonProject::stack))
     }
 
     @Test
@@ -298,7 +297,7 @@ class QueryProjectsParserTest {
               {"id": "a", "config": {"stack": "infrastructure"}, "tasks": {"t": {"id": "t"}}}, {"id": "b", "stack": "", "tasks": {"t": {"id": "t"}}}
             ]}
         """
-        assertEquals(mapOf("a" to listOf("infrastructure"), "b" to emptyList()), values(json, MoonProject::stack))
+        assertEquals(mapOf("a" to "infrastructure", "b" to null), values(json, MoonProject::stack))
     }
 
     @Test
@@ -326,13 +325,13 @@ class QueryProjectsParserTest {
               {"id": "c", "tasks": {"t": {"id": "t"}}}
             ]}
         """
-        assertEquals(mapOf("a" to emptyList<String>(), "b" to emptyList(), "c" to emptyList()), values(json, MoonProject::layer))
+        assertEquals(mapOf("a" to null, "b" to null, "c" to null), values(json, MoonProject::layer))
     }
 
     @Test
     fun layerComesFromTheConfigIfTheTopLevelValueIsMissing() {
         val json = """{"projects": [{"id": "a", "config": {"layer": "tool"}, "tasks": {"t": {"id": "t"}}}]}"""
-        assertEquals(mapOf("a" to listOf("tool")), values(json, MoonProject::layer))
+        assertEquals(mapOf("a" to "tool"), values(json, MoonProject::layer))
     }
 
     @Test

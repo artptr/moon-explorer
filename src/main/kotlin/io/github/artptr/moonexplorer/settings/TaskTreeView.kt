@@ -15,7 +15,7 @@ enum class TaskGrouping {
 
 /**
  * The category of the tree of the Moon tool window. If the category is not [NONE], the tree has a node for each value at the top.
- * Each value node contains the [TaskGrouping] nodes of its projects. The function `ui.valuesFor` gives the values of a project.
+ * Each value node contains the [TaskGrouping] nodes of its projects.
  */
 enum class TaskCategory {
     /** The tree has no category nodes. */

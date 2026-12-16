@@ -55,7 +55,7 @@ fun buildTaskTree(
  * Gives the values of [project] for this category. Each value is in the collection only one time. The collection is empty if the project
  * has no value. [TaskCategory.NONE] has no values. The tree adds the project one time below the node of each value.
  */
-internal fun TaskCategory.valuesFor(project: MoonProject): Collection<String> = when (this) {
+private fun TaskCategory.valuesFor(project: MoonProject): Collection<String> = when (this) {
     TaskCategory.NONE -> emptyList()
     TaskCategory.STACK -> listOfNotNull(project.stack)
     TaskCategory.LAYER -> listOfNotNull(project.layer)
