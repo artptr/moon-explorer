@@ -17,5 +17,8 @@ interface MoonRunConfigurationProvider {
     companion object {
         val EP_NAME: ExtensionPointName<MoonRunConfigurationProvider> =
             ExtensionPointName.create("io.github.artptr.moonexplorer.runConfigurationProvider")
+
+        /** Gives the provider that makes the moon run configurations: the first extension, or null. */
+        fun first(): MoonRunConfigurationProvider? = EP_NAME.extensionList.firstOrNull()
     }
 }

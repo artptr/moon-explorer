@@ -36,6 +36,9 @@ class NodeDebugMoonRunConfigurationTest : BasePlatformTestCase() {
 
     private val factory get() = MoonRunConfigurationType.getInstance().factory
 
+    /** Hides the provider of the JavaScript module. */
+    private fun maskProvider() = ExtensionTestUtil.maskExtensions(MoonRunConfigurationProvider.EP_NAME, emptyList(), testRootDisposable)
+
     /** Hides the program runners that can debug a moon run configuration. The IDE then operates as without the JavaScript debugger plugin. */
     private fun maskDebugRunners() {
         val configuration = configuration()
@@ -60,7 +63,7 @@ class NodeDebugMoonRunConfigurationTest : BasePlatformTestCase() {
     }
 
     private fun configuration(): MoonRunConfiguration =
-        (MoonRunConfigurationType.getInstance().factory.createTemplateConfiguration(project) as MoonRunConfiguration)
+        (factory.createTemplateConfiguration(project) as MoonRunConfiguration)
             .also { it.target = "api:start" }
 
     fun testFactoryMakesAConfigurationThatTheJavaScriptDebuggerCanDebug() {
@@ -152,7 +155,7 @@ class NodeDebugMoonRunConfigurationTest : BasePlatformTestCase() {
 
     fun testWithoutTheProviderAConfigurationThatCannotBeDebuggedHasNoCopy() {
         val plain = addPlainConfiguration().configuration as MoonRunConfiguration
-        ExtensionTestUtil.maskExtensions(MoonRunConfigurationProvider.EP_NAME, emptyList(), testRootDisposable)
+        maskProvider()
         assertNull(MoonTaskRunner.debugConfiguration(plain))
     }
 
@@ -165,12 +168,12 @@ class NodeDebugMoonRunConfigurationTest : BasePlatformTestCase() {
     fun testWithoutTheJavaScriptModuleTheIdeCannotDebug() {
         // maskDebugRunners uses the provider. Thus mask the provider after the runners.
         maskDebugRunners()
-        ExtensionTestUtil.maskExtensions(MoonRunConfigurationProvider.EP_NAME, emptyList(), testRootDisposable)
+        maskProvider()
         assertFalse(MoonTaskRunner.canDebug(project))
     }
 
     fun testWithoutTheJavaScriptModuleTheFactoryMakesAConfigurationThatCannotBeDebugged() {
-        ExtensionTestUtil.maskExtensions(MoonRunConfigurationProvider.EP_NAME, emptyList(), testRootDisposable)
+        maskProvider()
         val configuration = configuration()
         assertEquals(MoonRunConfiguration::class.java, configuration.javaClass)
         assertNull(ProgramRunner.getRunner(DefaultDebugExecutor.EXECUTOR_ID, configuration))

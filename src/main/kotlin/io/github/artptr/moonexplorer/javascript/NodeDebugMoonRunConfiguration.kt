@@ -51,7 +51,7 @@ internal class MoonNodeDebugState(
 ) : NodeBaseRunProfileState {
 
     override fun startProcess(configurator: CommandLineDebugConfigurator?): ProcessHandler =
-        startMoonProcess(createCommandLine(configurator, configuration::createDebugCommandLine))
+        startMoonProcess(createCommandLine(configurator) { configuration.createCommandLine(debug = true) })
 
     override fun createExecutionResult(processHandler: ProcessHandler): ExecutionResult {
         val console = TextConsoleBuilderFactory.getInstance().createBuilder(environment.project).console

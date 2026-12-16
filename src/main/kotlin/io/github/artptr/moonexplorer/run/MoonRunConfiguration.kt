@@ -86,6 +86,9 @@ open class MoonRunConfiguration(project: Project, factory: ConfigurationFactory,
             options.passParentEnvs = value.isPassParentEnvs
         }
 
+    /** Copies all saved settings of [other] to this configuration. The name does not change. */
+    internal fun copySettingsFrom(other: MoonRunConfiguration) = options.copyFrom(other.options)
+
     override fun suggestedName(): String? = targets.takeIf { it.isNotEmpty() }?.let { configurationName(it, affected) }
 
     override fun getConfigurationEditor(): SettingsEditor<out RunConfiguration> = MoonRunConfigurationEditor()
@@ -101,41 +104,34 @@ open class MoonRunConfiguration(project: Project, factory: ConfigurationFactory,
 
     /**
      * Makes the command line `moon run <targets>` in the workspace root. The command line has the options and the environment variables.
-     * Throws [ExecutionException] with a message for the user if the plugin cannot find the workspace or moon.
-     * The function reads the file system. Call this function on a background thread.
-     * The platform calls [CommandLineState.startProcess] on a background thread.
-     */
-    internal fun createCommandLine(): GeneralCommandLine = moonCommandLine(project, runArgs(force)).withEnvironmentVariables()
-
-    /** Makes the command line in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
-    internal fun createCommandLine(workspaceRoot: Path?, findExecutable: () -> Path?): GeneralCommandLine =
-        moonCommandLine(runArgs(force), workspaceRoot, findExecutable).withEnvironmentVariables()
-
-    /**
-     * Makes the command line for the Debug action. The command line is the same as the command line of [createCommandLine], with two changes:
+     * If [debug] is true, the command line is for the Debug action. It then has two changes:
      *
      * - If the setting [MoonSettings.debugWithoutCache] is on, the command has the option --force. If moon gets a task from the cache, no process starts and the debugger does not stop.
      * - The environment of the command line contains `NODE_OPTIONS` of the parent environment. Refer to [copyParentNodeOptions].
      *
      * Throws [ExecutionException] with a message for the user if the plugin cannot find the workspace or moon.
      * The function reads the file system. Call this function on a background thread.
+     * The platform calls [CommandLineState.startProcess] on a background thread.
      */
-    internal fun createDebugCommandLine(): GeneralCommandLine =
-        moonCommandLine(project, runArgs(debugForce())).withEnvironmentVariables().also(::copyParentNodeOptions)
+    internal fun createCommandLine(debug: Boolean = false): GeneralCommandLine =
+        moonCommandLine(project, runArgs(forceOption(debug))).withEnvironmentVariables(debug)
 
-    /** Makes the command line for the Debug action in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
-    internal fun createDebugCommandLine(workspaceRoot: Path?, findExecutable: () -> Path?): GeneralCommandLine =
-        moonCommandLine(runArgs(debugForce()), workspaceRoot, findExecutable).withEnvironmentVariables().also(::copyParentNodeOptions)
+    /** Makes the command line in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
+    internal fun createCommandLine(workspaceRoot: Path?, debug: Boolean = false, findExecutable: () -> Path?): GeneralCommandLine =
+        moonCommandLine(runArgs(forceOption(debug)), workspaceRoot, findExecutable).withEnvironmentVariables(debug)
 
-    /** Gives true if the command of the Debug action has the option --force. */
-    private fun debugForce(): Boolean = force || project.service<MoonSettings>().debugWithoutCache
+    /** Gives true if the command has the option --force. */
+    private fun forceOption(debug: Boolean): Boolean = force || (debug && project.service<MoonSettings>().debugWithoutCache)
 
     /**
      * Adds the variables of [environmentVariables]. If the configuration adds the system environment variables,
      * the process also gets the environment of the login shell, the same as the other moon commands. If not, the process gets only the variables of the configuration.
+     * If [debug] is true, the function also copies `NODE_OPTIONS` of the parent environment.
      */
-    private fun GeneralCommandLine.withEnvironmentVariables(): GeneralCommandLine =
-        also { environmentVariables.configureCommandLine(it, true) }
+    private fun GeneralCommandLine.withEnvironmentVariables(debug: Boolean): GeneralCommandLine = also {
+        environmentVariables.configureCommandLine(it, true)
+        if (debug) copyParentNodeOptions(it)
+    }
 
     /**
      * Gives the arguments `run <targets> [--affected] [--force] [-- <arguments>]`. The arguments contain --force only if [force] is true.

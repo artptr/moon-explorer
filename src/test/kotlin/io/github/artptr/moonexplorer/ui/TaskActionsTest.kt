@@ -1,5 +1,6 @@
 package io.github.artptr.moonexplorer.ui
 
+import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -45,7 +46,7 @@ class TaskActionsTest : BasePlatformTestCase() {
         return runs
     }
 
-    private fun presentation(action: SelectedTasksRunAction, context: DataContext) =
+    private fun presentation(action: AnAction, context: DataContext) =
         TestActionEvent.createTestEvent(action, context).also(action::update).presentation
 
     fun testRunActionShowsTheTarget() {
@@ -121,7 +122,7 @@ class TaskActionsTest : BasePlatformTestCase() {
     fun testDebugActionShowsTheTargetAndDebugsTheTask() {
         val debugged = mutableListOf<String>()
         val action = debugAction(canDebug = true, debugged)
-        val presentation = TestActionEvent.createTestEvent(action, context(task)).also(action::update).presentation
+        val presentation = presentation(action, context(task))
         assertTrue(presentation.isEnabledAndVisible)
         assertEquals("Debug 'web:build'", presentation.text)
         action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
@@ -131,15 +132,15 @@ class TaskActionsTest : BasePlatformTestCase() {
     fun testDebugActionIsHiddenIfTheIdeCannotDebugATask() {
         val debugged = mutableListOf<String>()
         val action = debugAction(canDebug = false, debugged)
-        assertFalse(TestActionEvent.createTestEvent(action, context(task)).also(action::update).presentation.isVisible)
+        assertFalse(presentation(action, context(task)).isVisible)
         action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
         assertEmpty(debugged)
     }
 
     fun testDebugActionIsHiddenWithoutATask() {
         val action = debugAction(canDebug = true)
-        assertFalse(TestActionEvent.createTestEvent(action, context(null)).also(action::update).presentation.isVisible)
-        assertFalse(TestActionEvent.createTestEvent(action, context(null, tasks = buildTasks)).also(action::update).presentation.isVisible)
+        assertFalse(presentation(action, context(null)).isVisible)
+        assertFalse(presentation(action, context(null, tasks = buildTasks)).isVisible)
     }
 
     fun testEditSettingsActionOpensTheConfigurationOfTheTask() {

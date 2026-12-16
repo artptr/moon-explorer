@@ -46,7 +46,7 @@ class MoonConfigurationFactory(type: MoonRunConfigurationType) : ConfigurationFa
      */
     override fun createTemplateConfiguration(project: Project): RunConfiguration {
         val name = MoonExplorerBundle.message("run.configuration.type.name")
-        return MoonRunConfigurationProvider.EP_NAME.extensionList.firstOrNull()?.create(project, this, name)
+        return MoonRunConfigurationProvider.first()?.create(project, this, name)
             ?: MoonRunConfiguration(project, this, name)
     }
 

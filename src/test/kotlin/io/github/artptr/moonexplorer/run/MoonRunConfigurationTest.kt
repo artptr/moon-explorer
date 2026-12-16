@@ -124,7 +124,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
 
     fun testDebugCommandLineHasForceBeforeTwoDashesByDefault() {
         val configuration = configuration("api:start").also { it.arguments = "--port 3000" }
-        val commandLine = configuration.createDebugCommandLine(workspace) { moon }
+        val commandLine = configuration.createCommandLine(workspace, debug = true) { moon }
         assertEquals(listOf("run", "api:start", "--force", "--", "--port", "3000"), commandLine.parametersList.list)
         // The command of the Run action does not change.
         assertEquals(listOf("run", "api:start", "--", "--port", "3000"), configuration.createCommandLine(workspace) { moon }.parametersList.list)
@@ -132,22 +132,22 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
 
     fun testDebugCommandLineHasForceOneTime() {
         val configuration = configuration("api:start").also { it.force = true }
-        assertEquals(listOf("run", "api:start", "--force"), configuration.createDebugCommandLine(workspace) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start", "--force"), configuration.createCommandLine(workspace, debug = true) { moon }.parametersList.list)
     }
 
     fun testDebugCommandLineWithoutTheSettingUsesTheForceOptionOfTheConfiguration() {
         project.service<MoonSettings>().debugWithoutCache = false
         val configuration = configuration("api:start")
-        assertEquals(listOf("run", "api:start"), configuration.createDebugCommandLine(workspace) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start"), configuration.createCommandLine(workspace, debug = true) { moon }.parametersList.list)
         configuration.force = true
-        assertEquals(listOf("run", "api:start", "--force"), configuration.createDebugCommandLine(workspace) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start", "--force"), configuration.createCommandLine(workspace, debug = true) { moon }.parametersList.list)
     }
 
     fun testDebugCommandLineKeepsNodeOptionsOfTheConfiguration() {
         val configuration = configuration().also {
             it.environmentVariables = EnvironmentVariablesData.create(mapOf("NODE_OPTIONS" to "--max-old-space-size=4096"), true)
         }
-        val commandLine = configuration.createDebugCommandLine(workspace) { moon }
+        val commandLine = configuration.createCommandLine(workspace, debug = true) { moon }
         assertEquals("--max-old-space-size=4096", commandLine.environment["NODE_OPTIONS"])
     }
 
@@ -168,7 +168,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
         val configuration = configuration().also {
             it.environmentVariables = EnvironmentVariablesData.create(mapOf("DEBUG" to "*"), false)
         }
-        assertEquals(mapOf("DEBUG" to "*"), configuration.createDebugCommandLine(workspace) { moon }.environment)
+        assertEquals(mapOf("DEBUG" to "*"), configuration.createCommandLine(workspace, debug = true) { moon }.environment)
     }
 
     fun testCommandLineKeepsTheColors() {

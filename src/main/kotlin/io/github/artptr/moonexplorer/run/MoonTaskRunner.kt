@@ -11,7 +11,6 @@ import com.intellij.execution.impl.RunDialog
 import com.intellij.execution.runners.ProgramRunner
 import com.intellij.openapi.project.Project
 import io.github.artptr.moonexplorer.MoonExplorerBundle
-import org.jdom.Element
 
 /** Makes and runs moon run configurations for the tasks in the tool window. */
 object MoonTaskRunner {
@@ -27,7 +26,7 @@ object MoonTaskRunner {
      * If there is a run configuration with the same targets and the same [affected] value, the function uses it.
      */
     fun run(project: Project, targets: List<String>, affected: Boolean = false) {
-        execute(project, targets, affected, DefaultRunExecutor.getRunExecutorInstance())
+        ProgramRunnerUtil.executeConfiguration(findOrCreate(project, targets, affected), DefaultRunExecutor.getRunExecutorInstance())
     }
 
     /**
@@ -69,21 +68,13 @@ object MoonTaskRunner {
      */
     internal fun debugConfiguration(configuration: MoonRunConfiguration): MoonRunConfiguration? {
         if (canDebug(configuration)) return configuration
-        val provider = MoonRunConfigurationProvider.EP_NAME.extensionList.firstOrNull() ?: return null
         val factory = configuration.factory ?: return null
-        val copy = provider.create(configuration.project, factory, configuration.name)
-        if (copy.javaClass == configuration.javaClass) return null
-        val element = Element("configuration")
-        configuration.writeExternal(element)
-        copy.readExternal(element)
+        val copy = MoonRunConfigurationProvider.first()?.create(configuration.project, factory, configuration.name) ?: return null
+        copy.copySettingsFrom(configuration)
         return copy.takeIf(::canDebug)
     }
 
     private fun canDebug(configuration: RunConfiguration): Boolean = ProgramRunner.getRunner(DefaultDebugExecutor.EXECUTOR_ID, configuration) != null
-
-    private fun execute(project: Project, targets: List<String>, affected: Boolean, executor: Executor) {
-        ProgramRunnerUtil.executeConfiguration(findOrCreate(project, targets, affected), executor)
-    }
 
     /**
      * Opens the run configuration of [target] in the configuration dialog with [edit]. Call this function on the EDT.
