@@ -4,10 +4,6 @@
 
 ## [Unreleased]
 
-### Fixed
-
-- The run icons in the gutter, the hints, and **Jump to Source** find the same task keys in a YAML configuration file. Before this change, a task key in the second YAML document of a file had a run icon but no hint. **Jump to Source** also opened this key. Now this key has no run icon, and **Jump to Source** opens the file at the first line.
-
 ## [0.7.0] - 2026-12-05
 
 ### Added
