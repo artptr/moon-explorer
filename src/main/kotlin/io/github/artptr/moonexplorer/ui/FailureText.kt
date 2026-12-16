@@ -20,10 +20,15 @@ private fun moonFailureText(cause: MoonFailure): String = when (cause) {
         val locations = cause.examined.joinToString("\n") { "  $it" }
         MoonExplorerBundle.message("tasks.message.moonNotFound", locations)
     }
+
     is MoonFailure.Error -> MoonExplorerBundle.message("tasks.message.moonError", cause.text)
+
     is MoonFailure.ExitCode -> MoonExplorerBundle.message("tasks.message.moonExitCode", cause.code.toString())
+
     MoonFailure.Cancelled -> MoonExplorerBundle.message("tasks.message.moonCancelled")
+
     is MoonFailure.StartFailed -> detailText(cause.detail, "tasks.message.moonStartFailed", "tasks.message.moonStartFailedNoDetail")
+
     MoonFailure.TimedOut -> MoonExplorerBundle.message("tasks.message.moonTimeout")
 }
 

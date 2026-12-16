@@ -7,7 +7,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.PlatformTestUtil
 import io.github.artptr.moonexplorer.model.MoonTasksService
-import java.util.*
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 
 /**
@@ -34,6 +34,7 @@ fun RunMarkersRefresher.recordRestarts(disposable: Disposable, callReal: Boolean
  */
 fun MoonTasksService.awaitRunMarkersRefresher() {
     val refresher = project.serviceIfCreated<RunMarkersRefresher>() ?: return
+
     // Compare the instances. Thus the function also waits if the refresher handles an old state that is equal to the current state.
     fun done() = refresher.handled === state.value
     val message = "The refresher did not handle the state of the service"

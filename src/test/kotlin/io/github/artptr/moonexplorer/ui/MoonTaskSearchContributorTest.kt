@@ -7,7 +7,13 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.codeStyle.NameUtil
 import com.intellij.ui.ColoredListCellRenderer
 import com.intellij.ui.components.JBList
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonTask
+import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.loadNoWorkspace
+import io.github.artptr.moonexplorer.model.loadRecorded
+import io.github.artptr.moonexplorer.model.resetWithTimeout
+import io.github.artptr.moonexplorer.model.startEndlessRefresh
 import io.github.artptr.moonexplorer.testData.TestData
 import org.junit.Assert.assertNotEquals
 

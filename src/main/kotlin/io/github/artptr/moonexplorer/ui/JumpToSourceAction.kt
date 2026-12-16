@@ -11,7 +11,14 @@ import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.SimpleListCellRenderer
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.config.openConfigFile
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonProject
+import io.github.artptr.moonexplorer.model.MoonTask
+import io.github.artptr.moonexplorer.model.MoonTasksService
+import io.github.artptr.moonexplorer.model.SourceFile
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.projectSourceFile
+import io.github.artptr.moonexplorer.model.taskSourceFiles
+import io.github.artptr.moonexplorer.model.workspacePath
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.swing.JList
@@ -59,6 +66,7 @@ class JumpToSourceAction : DumbAwareAction() {
         val files = sourceFiles(state, task, e.getData(SELECTED_PROJECT))
         when {
             files.size == 1 -> launch(project) { openConfigFile(project, files.single()) }
+
             files.size > 1 && task != null -> {
                 val title = MoonExplorerBundle.message("tasks.jumpToSource.chooseFile", task.target)
                 showChooser(title, files, { state.workspacePath(it.path) }, e.dataContext) { file ->

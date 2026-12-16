@@ -10,7 +10,8 @@ import com.intellij.ui.awt.RelativePoint
 import com.intellij.util.ui.StatusText
 import io.github.artptr.moonexplorer.model.SourceFile
 import java.awt.event.MouseEvent
-import java.util.*
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * The list of a hint or of a gutter icon with the title [title] and the items [items].

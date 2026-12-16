@@ -20,7 +20,15 @@ import com.jetbrains.jsonSchema.remote.JsonFileResolver
 import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.loadJson
-import io.github.artptr.moonexplorer.schema.*
+import io.github.artptr.moonexplorer.schema.MoonSchema
+import io.github.artptr.moonexplorer.schema.MoonSchemaService
+import io.github.artptr.moonexplorer.schema.SchemaMapping
+import io.github.artptr.moonexplorer.schema.SchemaSource
+import io.github.artptr.moonexplorer.schema.awaitJobs
+import io.github.artptr.moonexplorer.schema.awaitMapping
+import io.github.artptr.moonexplorer.schema.copyWorkspace
+import io.github.artptr.moonexplorer.schema.jsonString
+import io.github.artptr.moonexplorer.schema.recordedTemplates
 import io.github.artptr.moonexplorer.testData.TestData
 import org.jetbrains.yaml.schema.YamlJsonSchemaHighlightingInspection
 import java.nio.file.Files

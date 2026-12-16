@@ -3,7 +3,11 @@ package io.github.artptr.moonexplorer.ui
 import com.intellij.execution.lineMarker.ExecutorAction
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.icons.AllIcons
-import com.intellij.openapi.actionSystem.*
+import com.intellij.openapi.actionSystem.ActionGroup
+import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.project.DumbAware
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.model.TaskKeyTargets
@@ -22,6 +26,7 @@ fun taskGutterInfo(targets: TaskKeyTargets): RunLineMarkerContributor.Info = whe
     is TaskKeyTargets.Single -> RunLineMarkerContributor.Info(AllIcons.RunConfigurations.TestState.Run, ExecutorAction.getActions(0)) {
         MoonExplorerBundle.message("action.MoonExplorer.RunTask.textWithTarget", targets.target)
     }
+
     is TaskKeyTargets.Shared -> {
         val all = targets.targets
         val actions = arrayOf<AnAction>(

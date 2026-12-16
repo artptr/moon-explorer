@@ -77,7 +77,7 @@ sealed interface TasksState {
 
         override fun equals(other: Any?): Boolean =
             this === other ||
-                other is Loaded && tasks == other.tasks && root == other.root && configFiles == other.configFiles && taskGraph == other.taskGraph
+                (other is Loaded && tasks == other.tasks && root == other.root && configFiles == other.configFiles && taskGraph == other.taskGraph)
 
         override fun hashCode(): Int = Objects.hash(tasks, root, configFiles, taskGraph)
 

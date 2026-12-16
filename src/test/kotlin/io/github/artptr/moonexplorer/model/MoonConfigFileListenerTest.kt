@@ -17,6 +17,7 @@ class MoonConfigFileListenerTest : MoonTasksServiceTestCase() {
 
     private lateinit var dir: Path
     private val calls = AtomicInteger()
+
     // A short delay makes the tests fast. testManyChangesCauseOneRefresh sets a longer delay.
     private val delay = 50.milliseconds
 
@@ -31,7 +32,10 @@ class MoonConfigFileListenerTest : MoonTasksServiceTestCase() {
         LocalFileSystem.getInstance().refreshAndFindFileByNioFile(dir)!!.also { VfsUtil.markDirtyAndRefresh(false, true, true, it) }
         service.projectDir = { dir }
         val recorded = TestData.recorded("query-projects.json")
-        service.queryProjects = { calls.incrementAndGet(); CliResult.Success(recorded) }
+        service.queryProjects = {
+            calls.incrementAndGet()
+            CliResult.Success(recorded)
+        }
         service.refreshDelay = delay
         service.refresh()
         service.awaitState(TestData.loadedState(TestData.recordedTasks(), dir))

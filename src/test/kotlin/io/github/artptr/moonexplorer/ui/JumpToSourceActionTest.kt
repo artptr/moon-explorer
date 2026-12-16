@@ -12,7 +12,14 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.JBList
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.MoonProject
+import io.github.artptr.moonexplorer.model.MoonTask
+import io.github.artptr.moonexplorer.model.ProjectSource
+import io.github.artptr.moonexplorer.model.SourceFile
+import io.github.artptr.moonexplorer.model.TaskConfigs
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.WorkspaceTasks
+import io.github.artptr.moonexplorer.model.workspacePath
 import io.github.artptr.moonexplorer.testData.TestData
 import java.nio.file.Files
 import java.nio.file.Path

@@ -44,7 +44,8 @@ enum class RemoteSchemaPath {
      * Then the JSON plugin gets the URL from [JsonSchemaFileProvider.getRemoteSource] and downloads it with `JsonSchemaRemoteContentService`.
      * If the provider gives the file of the URL, the JSON plugin does not download it.
      */
-    REMOTE_SOURCE;
+    REMOTE_SOURCE,
+    ;
 
     companion object {
         /**
@@ -93,6 +94,7 @@ class MoonJsonSchemaFileProvider(
         val mapping = service.mapping.value ?: return null
         return when (mapping.source) {
             SchemaSource.LOCAL -> LocalFileSystem.getInstance().findFileByPath(mapping.localSchemaPath(schema))
+
             SchemaSource.REMOTE -> when (remotePath) {
                 RemoteSchemaPath.SCHEMA_FILE -> JsonFileResolver.urlToFile(schema.remoteUrl)
                 RemoteSchemaPath.REMOTE_SOURCE -> null

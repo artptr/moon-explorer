@@ -57,6 +57,7 @@ object TasksLoader {
     suspend fun loadTaskGraph(root: Path, taskGraph: suspend (Path) -> CliResult): TaskGraph? = try {
         when (val result = taskGraph(root)) {
             is CliResult.Success -> TaskGraphParser.parse(result.stdout).also { if (it == null) thisLogger().warn("The output of moon task-graph has no task data") }
+
             is CliFailure -> {
                 thisLogger().warn("Cannot get the moon task graph: $result")
                 null

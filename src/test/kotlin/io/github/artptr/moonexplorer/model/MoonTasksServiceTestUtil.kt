@@ -11,8 +11,15 @@ import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.settings.resetForTests
 import io.github.artptr.moonexplorer.testData.TestData
 import io.github.artptr.moonexplorer.ui.awaitRunMarkersRefresher
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -146,7 +153,10 @@ fun MoonTasksService.loadStale(message: String = "refresh failed"): TasksState.S
  */
 fun MoonTasksService.startEndlessRefresh(): TasksState {
     val started = CompletableDeferred<Unit>()
-    queryProjects = { started.complete(Unit); awaitCancellation() }
+    queryProjects = {
+        started.complete(Unit)
+        awaitCancellation()
+    }
     refresh()
     started.awaitWithTimeout()
     return state.value

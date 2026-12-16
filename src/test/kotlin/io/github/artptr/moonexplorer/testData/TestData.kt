@@ -2,7 +2,12 @@ package io.github.artptr.moonexplorer.testData
 
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
-import io.github.artptr.moonexplorer.model.*
+import io.github.artptr.moonexplorer.model.QueryProjectsParser
+import io.github.artptr.moonexplorer.model.TaskGraph
+import io.github.artptr.moonexplorer.model.TaskGraphParser
+import io.github.artptr.moonexplorer.model.TasksLoader
+import io.github.artptr.moonexplorer.model.TasksState
+import io.github.artptr.moonexplorer.model.WorkspaceTasks
 import java.io.File
 import java.nio.file.Path
 

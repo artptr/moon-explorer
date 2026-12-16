@@ -31,8 +31,11 @@ class MoonConfigFileListener(private val project: Project) : BulkFileListener {
         // moon reads only the local disk. Files in archives or in other file systems do not apply.
         return event.fileSystem is LocalFileSystem && when (event) {
             is VFileMoveEvent -> MoonConfigFiles.isConfigChange(event.oldPath, watch) || MoonConfigFiles.isConfigChange(event.newPath, watch)
-            is VFilePropertyChangeEvent -> event.propertyName == VirtualFile.PROP_NAME &&
-                (MoonConfigFiles.isConfigChange(event.oldPath, watch) || MoonConfigFiles.isConfigChange(event.newPath, watch))
+
+            is VFilePropertyChangeEvent ->
+                event.propertyName == VirtualFile.PROP_NAME &&
+                    (MoonConfigFiles.isConfigChange(event.oldPath, watch) || MoonConfigFiles.isConfigChange(event.newPath, watch))
+
             // A change of the content cannot make or delete a directory. Thus the function does not look for a project directory.
             else -> MoonConfigFiles.isConfigChange(event.path, watch, structural = event !is VFileContentChangeEvent)
         }
