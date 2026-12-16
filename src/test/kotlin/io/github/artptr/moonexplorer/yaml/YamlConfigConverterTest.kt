@@ -50,6 +50,12 @@ class YamlConfigConverterTest : BasePlatformTestCase() {
         assertEquals(listOf("lint"), syntax.taskKeys.map { it.id })
     }
 
+    fun testReadsAFileThatStartsWithADocumentMarker() {
+        // moon reads a file with one document that starts with "---". A file with two documents is an error in moon.
+        val syntax = syntax("---\ntasks:\n  lint: {}\n")
+        assertEquals(listOf("lint"), syntax.taskKeys.map { it.id })
+    }
+
     fun testFindTaskKeyGivesTheKeyWithTheId() {
         val syntax = syntax("tasks:\n  lint:\n    command: a\n  'build':\n    command: b\n")
         assertSame(syntax.taskKeys[0], syntax.findTaskKey("lint"))
