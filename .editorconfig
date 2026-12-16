@@ -13,3 +13,13 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
+
+# ktlint reads these settings. Refer to docs/adr/0008-kotlin-code-style-check.md.
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+# Do not use wildcard imports. IntelliJ IDEA and ktlint both read these settings.
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
+ij_kotlin_packages_to_use_import_on_demand =
