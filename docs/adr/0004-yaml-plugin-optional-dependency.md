@@ -88,8 +88,11 @@ Obey these rules:
 4. Add the YAML plugin to the build with `bundledPlugin("org.jetbrains.plugins.yaml")` in `build.gradle.kts`.
 5. Add a test that reads the Kotlin source files. The test fails if a file outside the package `yaml` imports `org.jetbrains.yaml`.
 
-The package `yaml` contains a `RunLineMarkerContributor` and a `RunConfigurationProducer` for the language `yaml`.
+The package `ui` contains a `RunLineMarkerContributor` and a `RunConfigurationProducer`. They find the task keys with the converter of the file. Refer to ADR 0005.
+These two classes do not use YAML classes. `moon-explorer-yaml.xml` registers them, and the contributor gets the language `yaml`.
 The producer lets the IDE show the **Run** item in the context menu of a task key.
+
+**NOTE:** Issue [#173](https://github.com/artptr/moon-explorer/issues/173) moved these two classes from the package `yaml` to the package `ui`. Before this change, they used the YAML PSI to find the task keys. The decision does not change.
 
 ## Consequences
 

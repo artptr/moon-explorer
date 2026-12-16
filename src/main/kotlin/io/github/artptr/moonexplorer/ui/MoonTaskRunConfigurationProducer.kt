@@ -1,4 +1,4 @@
-package io.github.artptr.moonexplorer.yaml
+package io.github.artptr.moonexplorer.ui
 
 import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.LazyRunConfigurationProducer
@@ -16,6 +16,9 @@ import io.github.artptr.moonexplorer.run.setUp
  * Thus the gutter icon and the context menu of the key show the item **Run**.
  * The producer uses a saved configuration only if [runs] gives true for the target. The tool window uses the same rule.
  * A key in `.moon/tasks/` gets no configuration. Its gutter popup contains the actions for the projects.
+ *
+ * The producer finds the task keys with the converter of the file. It does not use the classes of a language plugin.
+ * The descriptor file of the YAML format registers it, because only the YAML format has a converter now.
  */
 class MoonTaskRunConfigurationProducer : LazyRunConfigurationProducer<MoonRunConfiguration>() {
 

@@ -1,4 +1,4 @@
-package io.github.artptr.moonexplorer.yaml
+package io.github.artptr.moonexplorer.ui
 
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.icons.AllIcons
@@ -7,15 +7,19 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.TestActionEvent
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.model.loadRecorded
+import io.github.artptr.moonexplorer.schema.copyWorkspace
 import io.github.artptr.moonexplorer.testData.TestData
-import io.github.artptr.moonexplorer.ui.RunInEachProjectGroup
-import io.github.artptr.moonexplorer.ui.RunTargetsAction
-import java.nio.file.Files
+import io.github.artptr.moonexplorer.testData.leaves
+import io.github.artptr.moonexplorer.testData.psiFileAt
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 class MoonTaskRunLineMarkerContributorTest : MoonTasksServiceTestCase() {
 
@@ -33,13 +37,6 @@ class MoonTaskRunLineMarkerContributorTest : MoonTasksServiceTestCase() {
     /** Gives the actions of the popup. The popup shows the actions of [RunInEachProjectGroup] without a submenu. */
     private fun popupActions(info: RunLineMarkerContributor.Info): List<AnAction> =
         info.actions.flatMap { if (it is RunInEachProjectGroup) it.getChildren(null).toList() else listOf(it) }
-
-    /** Writes [text] to a `moon.yml` file in a temporary directory and gives the task keys of the file. */
-    private fun taskKeysIn(text: String): List<TaskKey> {
-        val path = FileUtil.createTempDirectory("moon-keys", null, true).toPath().resolve("moon.yml")
-        Files.writeString(path, text)
-        return project.psiFileAt(path).leaves().mapNotNull(::taskKeyAt)
-    }
 
     fun testEachTaskKeyOfAProjectHasTheRunIcon() {
         service.loadRecorded()
@@ -102,13 +99,16 @@ class MoonTaskRunLineMarkerContributorTest : MoonTasksServiceTestCase() {
         assertEquals(emptyList<String>(), markers(workspaceFile(".moon/tasks/all.yml")).map { it.first })
     }
 
-    fun testQuotedTaskKeyGivesTheKeyTextWithoutQuotes() {
-        val keys = taskKeysIn("tasks:\n  'build':\n    command: a\n  \"lint\":\n    command: b\n  test:\n    deps: ['build']\n")
-        assertEquals(listOf("build", "lint", "test"), keys.map { it.taskId })
-        assertEquals(1, keys.map { it.file }.distinct().size)
-    }
-
-    fun testNestedTasksKeyIsNotTheTopLevelKey() {
-        assertEquals(emptyList<TaskKey>(), taskKeysIn("workspace:\n  tasks:\n    build:\n      command: a\n"))
+    fun testKeyThatTheConverterDoesNotFindHasNoIcon() {
+        // The converter reads only the first YAML document. Thus the run icons do not find the keys of the second document. The hints use the same keys.
+        val root = FileUtil.createTempDirectory("moon-keys", null, true).toPath().toRealPath()
+        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
+        copyWorkspace(root, schemas = false)
+        val path = root.resolve("apps/web/moon.yml")
+        path.writeText("tasks: {}\n---\n" + path.readText())
+        service.projectDir = { root }
+        service.loadJson(TestData.recorded("query-projects.json"), root)
+        assertEquals(emptyList<String>(), markers(project.psiFileAt(path)).map { it.first })
+        assertEquals(listOf("test", "typecheck"), markers(project.psiFileAt(root.resolve(".moon/tasks/frontend.yml"))).map { it.first })
     }
 }

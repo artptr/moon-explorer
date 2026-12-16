@@ -11,7 +11,7 @@ import kotlin.io.path.extension
  * A configuration file of a task or a project. [path] is absolute.
  * [taskId] is the task key to find in the file. In an inherited file, it is the global task ID.
  * If [taskId] is null, the IDE opens the file at the first line.
- * The plugin finds the line of a task only in YAML files. Thus [taskId] is null for a file that is not a YAML file.
+ * The plugin keeps [taskId] for a file in any format. The function that opens the file finds the key if it can. Refer to `config.openConfigFile`.
  */
 data class SourceFile(val path: Path, val taskId: String?)
 
@@ -64,10 +64,10 @@ fun taskSourceFiles(state: TasksState.Loaded, target: String): List<SourceFile> 
     val projectId = targetProjectId(target)
     val taskId = targetTaskId(target)
     val configs = state.tasks.taskConfigs[projectId] ?: return emptyList()
-    val own = if (taskId in configs.ownTasks) state.configFiles.projects[projectId]?.let { sourceFile(it, taskId) } else null
+    val own = if (taskId in configs.ownTasks) state.configFiles.projects[projectId]?.let { SourceFile(it, taskId) } else null
     // The task key in an inherited file is the global task ID. It is different from the task ID if the project renames the task.
     val layers = configs.inheritedLayers[taskId].orEmpty().mapNotNull { layer ->
-        state.configFiles.inherited[layer.file]?.let { sourceFile(it, layer.globalId) }
+        state.configFiles.inherited[layer.file]?.let { SourceFile(it, layer.globalId) }
     }
     return (listOfNotNull(own) + layers).distinctBy { it.path }
 }
@@ -77,10 +77,7 @@ fun taskSourceFiles(state: TasksState.Loaded, target: String): List<SourceFile> 
  * Gives null if the project had no configuration file at the time of the load. The function does not read the disk.
  */
 fun projectSourceFile(state: TasksState.Loaded, projectId: String, taskId: String? = null): SourceFile? =
-    state.configFiles.projects[projectId]?.let { sourceFile(it, taskId) }
-
-/** Gives [path] with the task key [taskId]. Only a YAML file has task keys. Thus the function ignores [taskId] for a file in a different format. */
-internal fun sourceFile(path: Path, taskId: String?): SourceFile = SourceFile(path, taskId?.takeIf { isYamlFile(path) })
+    state.configFiles.projects[projectId]?.let { SourceFile(it, taskId) }
 
 /** The targets that a task key in a configuration file runs. Refer to [InheritanceIndex.targets]. */
 sealed interface TaskKeyTargets {

@@ -44,6 +44,37 @@ class YamlConfigConverterTest : BasePlatformTestCase() {
         assertEquals("'lint'", syntax.taskKeys.single().element.text)
     }
 
+    fun testReadsOnlyTheFirstYamlDocument() {
+        // The hints, the inheritance icons, the run icons, and Jump to Source use these keys. Thus they ignore the keys of the second document.
+        val syntax = syntax("tasks:\n  lint: {}\n---\ntasks:\n  build: {}\n")
+        assertEquals(listOf("lint"), syntax.taskKeys.map { it.id })
+    }
+
+    fun testReadsAFileThatStartsWithADocumentMarker() {
+        // moon reads a file with one document that starts with "---". A file with two documents is an error in moon.
+        val syntax = syntax("---\ntasks:\n  lint: {}\n")
+        assertEquals(listOf("lint"), syntax.taskKeys.map { it.id })
+    }
+
+    fun testFindTaskKeyGivesTheKeyWithTheId() {
+        val syntax = syntax("tasks:\n  lint:\n    command: a\n  'build':\n    command: b\n")
+        assertSame(syntax.taskKeys[0], syntax.findTaskKey("lint"))
+        assertSame(syntax.taskKeys[1], syntax.findTaskKey("build"))
+        assertNull(syntax.findTaskKey("test"))
+        // The key "command" is below a task key. It is not a task key.
+        assertNull(syntax.findTaskKey("command"))
+    }
+
+    fun testTaskKeyOfGivesTheKeyOfItsFirstLeaf() {
+        val syntax = syntax("tasks:\n  lint:\n    command: a\n")
+        val key = syntax.taskKeys.single()
+        assertSame(key, syntax.taskKeyOf(key.element))
+        // The key "tasks" and the key "command" are not task keys.
+        assertNull(syntax.taskKeyOf(syntax.tasksKey!!))
+        val command = myFixture.file.findElementAt(myFixture.file.text.indexOf("command"))!!
+        assertNull(syntax.taskKeyOf(command))
+    }
+
     fun testFileWithACommentStartsAtTheComment() {
         val syntax = syntax("\n# comment\ntasks:\n  a:\n    command: b\n")
         assertEquals("# comment", syntax.firstElement?.text)

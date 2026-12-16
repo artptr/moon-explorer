@@ -270,9 +270,10 @@ class TaskSourcesTest {
     }
 
     @Test
-    fun taskInAFileThatIsNotYamlHasNoTaskId() {
+    fun taskInAFileThatIsNotYamlKeepsTheTaskId() {
+        // The function that opens the file decides if it can find the key. Refer to ConfigNavigationTest.
         val file = writeProjectFile("moon.toml")
-        assertEquals(listOf(SourceFile(file, null)), taskSourceFiles(loadTempProject(), "p:build"))
+        assertEquals(listOf(SourceFile(file, "build")), taskSourceFiles(loadTempProject(), "p:build"))
     }
 
     @Test

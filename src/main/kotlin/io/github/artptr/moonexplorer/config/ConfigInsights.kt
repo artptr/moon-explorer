@@ -59,6 +59,12 @@ class ConfigInsights internal constructor(
     private val layers: Map<String, List<String>>? = projectId?.let { state.tasks.taskConfigs[it]?.layers }
 
     /**
+     * Gives the targets of the task key with the first leaf [element], or null. The run icons use this function.
+     * The key comes from the converter, the same as for the hints. Refer to [InheritanceIndex.targets].
+     */
+    fun taskKeyTargets(element: PsiElement): TaskKeyTargets? = syntax.taskKeyOf(element)?.let { index.targets(file, it.id) }
+
+    /**
      * Gives the entries of `workspace.inheritedTasks` with a global task ID that no inherited file of the project contains.
      * moon writes in `inherited.layers` all the global tasks that the project can inherit, also the tasks that the entries remove.
      * Thus an entry with a correct ID is not in the result. If the plugin has no data for the project, the result is empty.
@@ -78,7 +84,7 @@ class ConfigInsights internal constructor(
      */
     fun globalTaskFiles(globalId: String): List<SourceFile> =
         layers?.get(globalId).orEmpty().mapNotNull { layer ->
-            (state.configFiles.inherited[layer] ?: resolveInRoot(state.root, layer))?.let { sourceFile(it, globalId) }
+            (state.configFiles.inherited[layer] ?: resolveInRoot(state.root, layer))?.let { SourceFile(it, globalId) }
         }.distinctBy { it.path }
 
     /** Gives the global task IDs that the project can inherit, in [ID_ORDER]. The list is empty if the plugin has no data for the project. */
@@ -257,7 +263,7 @@ private fun dependentItem(state: TasksState.Loaded, group: String, target: Strin
 
 /** An item that opens the global task [globalId] in the inherited file [file]. The text is the path from the workspace root. */
 private fun globalFileItem(state: TasksState.Loaded, file: Path, globalId: String, group: String? = null, secondary: String? = null) =
-    HintItem(state.workspacePath(file), sourceFile(file, globalId), group, secondary)
+    HintItem(state.workspacePath(file), SourceFile(file, globalId), group, secondary)
 
 /** Gives [text] and the [strategies], for example `web (args: prepend, deps: replace)`. If the map is empty, the function gives only [text]. */
 internal fun withStrategies(text: String, strategies: Map<String, String>): String {

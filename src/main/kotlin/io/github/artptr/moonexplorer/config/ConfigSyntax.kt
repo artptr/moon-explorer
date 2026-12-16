@@ -35,6 +35,15 @@ class ConfigSyntax(
     val taskKeys: List<ConfigKey>,
     val inheritedTasks: List<InheritedTasksEntry>,
 ) {
+    // The run icons find a key for each leaf of the file. A map is faster than a search of the list.
+    private val taskKeysByElement: Map<PsiElement, ConfigKey> by lazy { taskKeys.associateBy { it.element } }
+
+    /** Gives the first task key [id] below `tasks`, or null if the file does not contain the key. */
+    fun findTaskKey(id: String): ConfigKey? = taskKeys.firstOrNull { it.id == id }
+
+    /** Gives the task key with the first leaf [element], or null if [element] is not the first leaf of a task key. */
+    fun taskKeyOf(element: PsiElement): ConfigKey? = taskKeysByElement[element]
+
     /** Gives the entry of `workspace.inheritedTasks` with the first leaf [element], or null if [element] is not the first leaf of an entry. */
     fun inheritedTasksEntry(element: PsiElement): InheritedTasksEntry? = inheritedTasks.firstOrNull { it.element == element }
 }

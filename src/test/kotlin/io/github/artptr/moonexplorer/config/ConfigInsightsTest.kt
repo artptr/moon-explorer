@@ -42,6 +42,17 @@ class ConfigInsightsTest : MoonTasksServiceTestCase() {
     private fun insightsOf(text: String, path: String, state: TasksState.Loaded = loaded): ConfigInsights =
         ConfigInsights(configSyntax(myFixture.configureByText("moon.yml", text))!!, state, TestData.workspacePath(path))
 
+    fun testTaskKeyTargetsAreTheTargetsOfTheKeysOfTheConverter() {
+        val project = insights("apps/web/moon.yml")
+        val build = configSyntax(myFixture.file)!!.findTaskKey("build")!!.element
+        assertEquals(TaskKeyTargets.Single("web:build"), project.taskKeyTargets(build))
+        // The key "tasks" is not a task key.
+        assertNull(project.taskKeyTargets(configSyntax(myFixture.file)!!.tasksKey!!))
+        val global = insights(".moon/tasks/frontend.yml")
+        val test = configSyntax(myFixture.file)!!.findTaskKey("test")!!.element
+        assertEquals(TaskKeyTargets.Shared(listOf("admin:test", "icons:test", "ui:test", "utils:test", "web:test")), global.taskKeyTargets(test))
+    }
+
     fun testFileHasTheInheritedByHintAtTheTop() {
         val hint = insights(".moon/tasks/all.yml").inheritedHints().single()
         assertEquals("Inherited by 9 projects", hint.text)

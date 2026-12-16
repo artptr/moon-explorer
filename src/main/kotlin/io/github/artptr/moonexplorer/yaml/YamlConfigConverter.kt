@@ -7,6 +7,9 @@ import com.intellij.psi.util.PsiTreeUtil
 import io.github.artptr.moonexplorer.config.*
 import org.jetbrains.yaml.psi.*
 
+/** The top-level key that contains the task keys. */
+private const val TASKS_KEY = "tasks"
+
 /** Gives the [ConfigSyntax] of a YAML configuration file. The converter reads only the first YAML document of the file. */
 class YamlConfigConverter : ConfigConverter {
 
