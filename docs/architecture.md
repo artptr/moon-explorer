@@ -24,7 +24,7 @@ The model layer does not use Swing. The CLI layer does not use the IntelliJ PSI.
 The parser of the moon JSON output is in the model layer. Thus the CLI layer does not use the model classes.
 
 The `settings` package contains the settings state and the settings page.
-The `yaml` package contains the classes that use the YAML plugin. Only this package can use the classes of `org.jetbrains.yaml`. The file `META-INF/moon-explorer-yaml.xml` registers the extensions of this package. The IDE loads this file only when the YAML plugin is active. The test `YamlImportBoundaryTest` finds a use of a YAML class in a different package.
+The `yaml` package contains the classes that use the YAML plugin. Only this package can use the classes of `org.jetbrains.yaml`. The file `META-INF/moon-explorer-yaml.xml` registers the extensions that operate only when the YAML plugin is active. These extensions are in the packages `yaml`, `config`, and `ui`. The IDE loads this file only when the YAML plugin is active. The test `YamlImportBoundaryTest` finds a use of a YAML class in a different package.
 
 The `config` package contains the hints, the inheritance icons, and the inspection of the moon configuration files. It reads the PSI of the files with the converters.
 
