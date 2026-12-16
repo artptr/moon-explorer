@@ -4,7 +4,7 @@ import com.intellij.util.messages.Topic
 
 /**
  * Gets a message after the settings page saves a change.
- * The package `settings` does not use the other packages of the plugin. Thus the settings page does not load the tasks again itself.
+ * The package `settings` does not use the packages `model`, `run`, or `ui`. Thus the settings page does not load the tasks again itself.
  * `model.MoonSettingsChangeListener` gets the message and loads the tasks again. Refer to ADR 0007.
  */
 fun interface MoonSettingsListener {

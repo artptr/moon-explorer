@@ -43,6 +43,8 @@ The `json` package contains the classes that use the JSON plugin. Only this pack
 
 The `run` package contains the run configuration for moon tasks. The configuration runs this command in the workspace root: `moon run <targets> [--affected] [--force] [-- <arguments>]`. moon gives the arguments after `--` to the task command. Thus the options of moon are before `--`. The configuration also sets the environment variables of the moon process.
 
+The `run` package is not in the list of layers. It uses `model`, `settings`, and `cli`. Only `ui` uses `run`.
+
 | Component | Class | Registration |
 |-----------|-------|--------------|
 | Tool window **Moon** | `ui.MoonToolWindowFactory`, `ui.MoonTasksPanel` | `plugin.xml` |

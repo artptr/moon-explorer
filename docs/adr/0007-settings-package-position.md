@@ -21,7 +21,7 @@ These packages use `settings`:
 - `run`: the `moon` executable and the workspace root of the last successful load.
 - `ui`: the state of the tree, the pinned tasks, and the link to the settings page.
 
-`settings` uses only `cli`: `MoonExecutableService` finds the `moon` executable with `cli.MoonExecutableLocator`.
+`settings` uses only `cli` and the root package of the plugin. `MoonExecutableService` finds the `moon` executable with `cli.MoonExecutableLocator`.
 
 ## Options
 

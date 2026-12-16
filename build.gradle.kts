@@ -116,7 +116,7 @@ val testDataFiles = providers.exec {
 tasks.test {
     // The tests read the test data with this path. Refer to TestData.kt.
     systemProperty("moonExplorer.testData", layout.projectDirectory.dir("src/test/testData").asFile.absolutePath)
-    // YamlImportBoundaryTest reads the main Kotlin sources. An unused import does not change the classes. Thus the sources are an input.
+    // The boundary tests (*ImportBoundaryTest) read the main Kotlin sources. An unused import does not change the classes. Thus the sources are an input.
     val mainSources = layout.projectDirectory.dir("src/main/kotlin")
     systemProperty("moonExplorer.mainSources", mainSources.asFile.absolutePath)
     inputs.dir(mainSources).withPropertyName("moonExplorerMainSources").withPathSensitivity(PathSensitivity.RELATIVE)
