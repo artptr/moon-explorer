@@ -17,7 +17,6 @@ import com.intellij.util.SystemProperties
 import com.intellij.util.concurrency.ThreadingAssertions
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.cli.MoonExecutableLocator
-import io.github.artptr.moonexplorer.model.MoonTasksService
 import kotlinx.coroutines.*
 import java.nio.file.Path
 import javax.swing.event.DocumentEvent
@@ -124,8 +123,8 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
         super.apply()
         // Show the saved value, for example "120" for " 120 ". Then the page is not modified after apply.
         timeoutField.text = settings.timeoutSeconds.toString()
-        // Load the tasks again with the new settings: a new executable or a new time limit.
-        if (changed) project.service<MoonTasksService>().refresh()
+        // Tell the listeners about the new settings. `model.MoonSettingsChangeListener` loads the tasks again.
+        if (changed) project.messageBus.syncPublisher(MoonSettingsListener.TOPIC).settingsChanged()
     }
 
     /**

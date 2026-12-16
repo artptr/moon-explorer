@@ -58,7 +58,7 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
     fun lastSuccessfulLoad(): MoonLocation? = lastLoadLocation?.takeIf { it.settingsPath == settingsPath }
 
     /**
-     * Sets the value of [lastSuccessfulLoad]. [MoonTasksService][io.github.artptr.moonexplorer.model.MoonTasksService] calls this function
+     * Sets the value of [lastSuccessfulLoad]. `model.MoonTasksService` calls this function
      * after a successful load, and with null after a load that found no workspace.
      */
     internal fun setLastSuccessfulLoad(location: MoonLocation?) {

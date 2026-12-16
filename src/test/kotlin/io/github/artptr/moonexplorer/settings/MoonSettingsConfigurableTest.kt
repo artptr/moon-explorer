@@ -102,6 +102,31 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         service.awaitState(TasksState.MoonFailed(MoonFailure.Error("from apply")))
     }
 
+    /** Counts the messages on [MoonSettingsListener.TOPIC] until the end of the test. */
+    private fun countSettingsMessages(): () -> Int {
+        var count = 0
+        project.messageBus.connect(testRootDisposable).subscribe(MoonSettingsListener.TOPIC, MoonSettingsListener { count++ })
+        return { count }
+    }
+
+    fun testApplyWithAChangeSendsOneSettingsMessage() {
+        val messages = countSettingsMessages()
+        configurable.createComponent()
+        configurable.reset()
+        configurable.timeoutField.text = "120"
+        configurable.apply()
+        assertEquals(1, messages())
+    }
+
+    fun testApplyWithoutAChangeSendsNoSettingsMessage() {
+        val messages = countSettingsMessages()
+        configurable.createComponent()
+        configurable.reset()
+        assertFalse(configurable.isModified)
+        configurable.apply()
+        assertEquals(0, messages())
+    }
+
     fun testPathThatIsNotValidShowsAnError() {
         configurable.createComponent()
         configurable.reset()
