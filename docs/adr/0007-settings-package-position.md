@@ -57,4 +57,4 @@ Use option 1. The package `settings` is a layer between `model` and `cli`. It us
 - `settings.TaskCategory` and `settings.TaskGrouping` are the state of the tree view. The function `ui.valuesFor` gives the values of a project for a category. This function uses `model.MoonProject`. Thus it is in `ui`.
 - `settings.MoonSettingsListener` is the topic of the settings changes. `model.MoonSettingsChangeListener` loads the tasks again. `plugin.xml` registers it in `projectListeners`.
 - The names of the values of `TaskCategory` and `TaskGrouping` did not change. Thus the plugin can continue to read the workspace files of the users.
-- The test `SettingsImportBoundaryTest` finds a use of a different package of the plugin in `settings`. The compiler does not find a dependency cycle between packages.
+- The compiler does not find a dependency cycle between packages. Thus the test `LayerBoundaryTest` has a table of the packages that each package can use. It finds a use of a package that is not in the table, in all packages of the plugin. It ignores comments, because a KDoc link does not load a class.

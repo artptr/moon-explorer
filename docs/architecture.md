@@ -14,7 +14,7 @@
 
 ## 2. Current structure
 
-The plugin has four layers. Each layer uses only the layers below it.
+The plugin has four layers. Each layer uses only the layers below it. The test `LayerBoundaryTest` has a table of the packages that each package can use. It finds a use of a package that is not in the table. It ignores comments.
 
 1. **UI layer** (`ui`): tool windows and actions.
 2. **Model layer** (`model`): data classes for the workspace, projects, and tasks. A service of the IDE project keeps the current model.
@@ -24,7 +24,7 @@ The plugin has four layers. Each layer uses only the layers below it.
 The model layer does not use Swing. The CLI layer does not use the IntelliJ PSI.
 The parser of the moon JSON output is in the model layer. Thus the CLI layer does not use the model classes.
 
-The `settings` package uses only the `cli` package and the root package of the plugin. Thus it does not use `model`, `run`, or `ui`. The test `SettingsImportBoundaryTest` finds a use of a different package.
+The `settings` package uses only the `cli` package and the root package of the plugin. Thus it does not use `model`, `run`, or `ui`.
 After Apply, the settings page sends a message on the topic `settings.MoonSettingsListener`. `model.MoonSettingsChangeListener` gets the message and loads the tasks again.
 
 The `yaml` package contains the classes that use the YAML plugin. Only this package can use the classes of `org.jetbrains.yaml`. The file `META-INF/moon-explorer-yaml.xml` registers the extensions that operate only when the YAML plugin is active. These extensions are in the packages `yaml`, `config`, and `ui`. The IDE loads this file only when the YAML plugin is active. The test `YamlImportBoundaryTest` finds a use of a YAML class in a different package.

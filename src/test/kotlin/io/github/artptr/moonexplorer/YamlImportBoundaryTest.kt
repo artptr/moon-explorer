@@ -1,9 +1,7 @@
 package io.github.artptr.moonexplorer
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Rule 5 of ADR 0004: only the package `yaml` uses the classes of the YAML plugin. The YAML plugin is an optional dependency.
@@ -12,19 +10,14 @@ import java.io.File
  */
 class YamlImportBoundaryTest {
 
-    /** Gradle sets the property `moonExplorer.mainSources`. Without it, the path is relative to the repository root. */
-    private val sources = File(System.getProperty("moonExplorer.mainSources") ?: "src/main/kotlin")
-
-    private val yamlPackage = File(sources, "io/github/artptr/moonexplorer/yaml")
+    private val yamlPackage = MainSources.packageDir("yaml")
 
     @Test
     fun onlyTheYamlPackageUsesYamlClasses() {
-        val files = sources.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertTrue("No Kotlin files in $sources", files.isNotEmpty())
-        val violations = files
+        val violations = MainSources.kotlinFiles()
             .filterNot { it.startsWith(yamlPackage) }
             .filter { file -> file.readLines().any { YAML_REFERENCE.containsMatchIn(it) } }
-            .map { it.relativeTo(sources).invariantSeparatorsPath }
+            .map(MainSources::path)
         assertEquals("These files use org.jetbrains.yaml or the package yaml outside the package yaml", emptyList<String>(), violations)
     }
 
