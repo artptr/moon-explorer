@@ -4,6 +4,7 @@ import com.intellij.openapi.util.SystemInfo
 import io.github.artptr.moonexplorer.testData.TestData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -54,5 +55,15 @@ class MoonWorkspaceLocatorTest {
         // Path.equals compares the names with the case. Thus the found path must have the name on the disk.
         val expected = if (SystemInfo.isFileSystemCaseSensitive) null else "Moon.yml"
         assertEquals(expected, MoonWorkspaceLocator.findConfigFile(dir, MoonWorkspaceLocator.PROJECT_CONFIG)?.fileName?.toString())
+    }
+
+    @Test
+    fun configFileWithTheSameCaseHasPriority() {
+        val dir = temp.newFolder("both").toPath()
+        Files.writeString(dir.resolve("Moon.yml"), "")
+        Files.writeString(dir.resolve("moon.yml"), "")
+        // Only a volume that does not ignore the case can contain the two files. The test examines the volume, not the operating system.
+        assumeTrue("The volume ignores the case of names", Files.list(dir).use { it.count() } == 2L)
+        assertEquals("moon.yml", MoonWorkspaceLocator.findConfigFile(dir, MoonWorkspaceLocator.PROJECT_CONFIG)?.fileName?.toString())
     }
 }
