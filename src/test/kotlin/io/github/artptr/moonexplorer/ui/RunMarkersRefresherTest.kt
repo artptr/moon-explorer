@@ -5,7 +5,6 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
@@ -30,14 +29,6 @@ class RunMarkersRefresherTest : MoonTasksServiceTestCase() {
     override fun setUp() {
         super.setUp()
         restarted = project.service<RunMarkersRefresher>().recordRestarts(testRootDisposable, callReal = false)
-    }
-
-    override fun tearDown() {
-        try {
-            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
-        } finally {
-            super.tearDown()
-        }
     }
 
     private fun open(path: String) {

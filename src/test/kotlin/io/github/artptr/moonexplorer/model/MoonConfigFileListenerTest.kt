@@ -1,12 +1,12 @@
 package io.github.artptr.moonexplorer.model
 
 import com.intellij.openapi.application.runWriteAction
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.PlatformTestUtil
 import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.tempWorkspace
 import io.github.artptr.moonexplorer.testData.virtualFileAt
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,8 +23,7 @@ class MoonConfigFileListenerTest : MoonTasksServiceTestCase() {
 
     override fun setUp() {
         super.setUp()
-        // Use the real path. Thus the paths of the VFS and of the service are the same also if the temp directory is a symbolic link.
-        dir = FileUtil.createTempDirectory("moon-workspace", null, true).toPath().toRealPath()
+        dir = tempWorkspace("moon-workspace", testRootDisposable)
         listOf(".moon/workspace.yml", ".moon/tasks/all.yml", ".moon/cache/states/x.json", "apps/web/moon.yml", "README.md", "other/keep.txt").forEach {
             Files.createDirectories(dir.resolve(it).parent)
             Files.writeString(dir.resolve(it), "a: 1\n")

@@ -32,6 +32,15 @@ object MainSources {
             .filterNot { line -> line.trimStart().let { it.startsWith("*") || it.startsWith("/*") } }
             .map { it.replace(INLINE_COMMENT, "") }
 
+    /**
+     * Gives the paths of the files outside the subpackage [packageName] with code that contains [reference]. The function ignores the comments.
+     * Refer to [codeLines]. The import boundary tests use this function.
+     */
+    fun filesUsing(reference: Regex, packageName: String): List<String> {
+        val packageDir = packageDir(packageName)
+        return kotlinFiles().filterNot { it.startsWith(packageDir) }.filter { file -> codeLines(file).any(reference::containsMatchIn) }.map(::path)
+    }
+
     /** A block comment on one line, or a comment to the end of the line. The `:` before `//` is a URL in a string, for example `https://`. */
     private val INLINE_COMMENT = Regex("""/\*.*?\*/|(?<!:)//.*""")
 }

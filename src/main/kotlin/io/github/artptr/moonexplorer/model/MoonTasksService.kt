@@ -64,8 +64,8 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
     internal var configWatch: ConfigWatch = ConfigWatch(null, null)
         private set
 
-    private val defaultQueryProjects: suspend (MoonLocation) -> CliResult = ::queryProjects
-    private val defaultTaskGraph: suspend (MoonLocation) -> CliResult = ::taskGraph
+    private val defaultQueryProjects: suspend (MoonLocation) -> CliResult = { runIn(it, MoonCli::queryProjects) }
+    private val defaultTaskGraph: suspend (MoonLocation) -> CliResult = { runIn(it, MoonCli::taskGraph) }
 
     /**
      * Runs `moon query projects` with the workspace root and the executable of the load. Tests change this value to a fake.
@@ -202,11 +202,9 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
         configWatch = ConfigWatch(root, projectDir, last?.tasks?.sources.orEmpty())
     }
 
-    private suspend fun queryProjects(location: MoonLocation): CliResult =
-        MoonCli.queryProjects(location.executable, location.workspaceRoot, timeoutMillis())
-
-    private suspend fun taskGraph(location: MoonLocation): CliResult =
-        MoonCli.taskGraph(location.executable, location.workspaceRoot, timeoutMillis())
+    /** Runs [command] with the executable and the workspace root of [location], and with the time limit from [timeoutMillis]. */
+    private suspend fun runIn(location: MoonLocation, command: suspend (Path, Path, Int) -> CliResult): CliResult =
+        command(location.executable, location.workspaceRoot, timeoutMillis())
 
     /**
      * Runs [command] in [root] with the executable from [MoonExecutableService.executableFor].

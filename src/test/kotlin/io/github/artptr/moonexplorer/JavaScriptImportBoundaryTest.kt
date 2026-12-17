@@ -10,14 +10,9 @@ import org.junit.Test
  */
 class JavaScriptImportBoundaryTest {
 
-    private val javaScriptPackage = MainSources.packageDir("javascript")
-
     @Test
     fun onlyTheJavaScriptPackageUsesJavaScriptClasses() {
-        val violations = MainSources.kotlinFiles()
-            .filterNot { it.startsWith(javaScriptPackage) }
-            .filter { file -> file.readLines().any { JAVASCRIPT_REFERENCE.containsMatchIn(it) } }
-            .map(MainSources::path)
+        val violations = MainSources.filesUsing(JAVASCRIPT_REFERENCE, "javascript")
         assertEquals(
             "These files use the JavaScript plugin or the package javascript outside the package javascript",
             emptyList<String>(),

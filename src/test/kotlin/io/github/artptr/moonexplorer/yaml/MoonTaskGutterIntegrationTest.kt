@@ -7,7 +7,6 @@ import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.components.service
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.psi.PsiDocumentManager
@@ -45,15 +44,6 @@ class MoonTaskGutterIntegrationTest : MoonTasksServiceTestCase() {
         FileUtil.copyDir(TestData.gutterWorkspace, root.toFile())
         service.executables.projectDirProvider = { root }
         restarted = project.service<RunMarkersRefresher>().recordRestarts(testRootDisposable, callReal = true)
-    }
-
-    override fun tearDown() {
-        try {
-            // Close the files before the reset. Thus the refresher does not analyze them again after the deletion of the workspace.
-            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
-        } finally {
-            super.tearDown()
-        }
     }
 
     /**

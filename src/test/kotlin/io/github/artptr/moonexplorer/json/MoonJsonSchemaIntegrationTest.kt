@@ -2,7 +2,6 @@ package io.github.artptr.moonexplorer.json
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.components.service
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.impl.http.HttpVirtualFile
@@ -55,15 +54,6 @@ class MoonJsonSchemaIntegrationTest : MoonTasksServiceTestCase() {
         schemas = project.service<MoonSchemaService>()
         schemas.templates = { CliResult.Success(recordedTemplates(it)) }
         myFixture.enableInspections(YamlJsonSchemaHighlightingInspection())
-    }
-
-    override fun tearDown() {
-        try {
-            // Close the files before the reset. Thus the IDE does not examine them again after the deletion of the workspace.
-            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
-        } finally {
-            super.tearDown()
-        }
     }
 
     /** Copies the workspace, adds [extraFiles], loads the tasks, and waits for a mapping that agrees with [ready]. */

@@ -1,7 +1,6 @@
 package io.github.artptr.moonexplorer.cli
 
-import java.io.IOException
-import java.nio.file.DirectoryIteratorException
+import com.intellij.openapi.util.SystemInfo
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -36,31 +35,32 @@ object MoonWorkspaceLocator {
      * If the file system ignores the case of names, the name of the file on the disk can be different, for example `Moon.yml`.
      * Then the function gives the name on the disk. The paths of the VFS also have this name, and [Path.equals] compares the names with the case.
      * Thus the editor finds the file in the loaded data. The function does not change [dir] and does not follow a symbolic link.
+     * If the file system does not ignore the case, the name that exists is the name on the disk. Then the function does not read [dir].
      */
     internal fun findConfigFile(dir: Path, baseName: String): Path? {
-        val file = CONFIG_FILE_EXTENSIONS.asSequence().map { dir.resolve("$baseName.$it") }.firstOrNull(Files::isRegularFile) ?: return null
+        val file = configFiles(dir, baseName).firstOrNull(Files::isRegularFile) ?: return null
+        if (SystemInfo.isFileSystemCaseSensitive) return file
         return nameOnDisk(dir, file.fileName.toString())?.let(dir::resolve) ?: file
     }
 
+    /** Gives `<baseName>.<ext>` in [dir] for each extension of [CONFIG_FILE_EXTENSIONS], in the sequence of the list. */
+    private fun configFiles(dir: Path, baseName: String): Sequence<Path> =
+        CONFIG_FILE_EXTENSIONS.asSequence().map { dir.resolve("$baseName.$it") }
+
     /**
      * Gives the name of the entry [name] of [dir] as the disk has it, or null if the function cannot read [dir].
-     * An entry with the same case has priority. Thus on a file system that does not ignore the case, the function gives [name].
+     * An entry with the same case has priority. A volume can be case-sensitive also if [SystemInfo.isFileSystemCaseSensitive] is false.
      * The function reads only [dir]. [Path.toRealPath] also reads all parent directories if the file system ignores the case.
      */
-    private fun nameOnDisk(dir: Path, name: String): String? = try {
-        Files.newDirectoryStream(dir).use { entries ->
-            val names = entries.map { it.fileName.toString() }
-            names.firstOrNull { it == name } ?: names.firstOrNull { it.equals(name, ignoreCase = true) }
-        }
-    } catch (_: IOException) {
-        // The directory was deleted after the check. The next load finds the files again.
-        null
-    } catch (_: DirectoryIteratorException) {
-        null
+    private fun nameOnDisk(dir: Path, name: String): String? {
+        // The value is null if the directory was deleted after the check. The next load finds the files again.
+        val names = dir.toFile().list { _, entry -> entry.equals(name, ignoreCase = true) } ?: return null
+        return names.firstOrNull { it == name } ?: names.firstOrNull()
     }
 
+    /** Gives true if [dir] has a `.moon/` directory with a `workspace.*` file. The function needs no name on the disk. Thus it does not read the directory. */
     private fun isWorkspaceRoot(dir: Path): Boolean {
         val moonDir = dir.resolve(MOON_DIR)
-        return Files.isDirectory(moonDir) && findConfigFile(moonDir, WORKSPACE_CONFIG) != null
+        return Files.isDirectory(moonDir) && configFiles(moonDir, WORKSPACE_CONFIG).any(Files::isRegularFile)
     }
 }

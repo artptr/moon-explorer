@@ -3,7 +3,6 @@ package io.github.artptr.moonexplorer.yaml
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiNamedElement
@@ -36,15 +35,6 @@ class MoonInheritedTasksIntegrationTest : MoonTasksServiceTestCase() {
         root.resolve(".moon/tasks/two.yml").writeText("tasks:\n  clean:\n    command: 'echo clean two'\n")
         service.executables.projectDirProvider = { root }
         myFixture.enableInspections(MoonInheritedTasksInspection())
-    }
-
-    override fun tearDown() {
-        try {
-            // Close the files before the reset. Thus the IDE does not analyze them again after the deletion of the workspace.
-            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
-        } finally {
-            super.tearDown()
-        }
     }
 
     private val queryJson = """{"projects":[{"id":"app","source":"app","config":{"tasks":{"build":{}}},""" +

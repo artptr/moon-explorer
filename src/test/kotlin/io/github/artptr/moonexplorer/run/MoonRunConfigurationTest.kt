@@ -10,33 +10,31 @@ import com.intellij.execution.runners.ExecutionEnvironmentBuilder
 import com.intellij.execution.runners.ProgramRunner
 import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
-import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.ui.UIUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
+import io.github.artptr.moonexplorer.cli.MoonExecutableSearch
+import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.executables
+import io.github.artptr.moonexplorer.settings.MoonLocation
 import io.github.artptr.moonexplorer.settings.MoonSettings
-import io.github.artptr.moonexplorer.settings.resetForTests
 import org.jdom.Element
 import org.junit.Assert
 import java.nio.file.Path
 import javax.swing.JEditorPane
 
-class MoonRunConfigurationTest : BasePlatformTestCase() {
-
-    override fun tearDown() {
-        try {
-            project.service<MoonSettings>().resetForTests()
-        } finally {
-            super.tearDown()
-        }
-    }
+/** The tests set [workspace] and [moon] as the location of the last load. tearDown of [MoonTasksServiceTestCase] removes the location. */
+class MoonRunConfigurationTest : MoonTasksServiceTestCase() {
 
     private val workspace = Path.of("/work/shop")
     private val moon = Path.of("/work/shop/node_modules/.bin/moon")
 
-    private fun configuration(target: String = "web:build"): MoonRunConfiguration {
-        val factory = MoonRunConfigurationType.getInstance().factory
-        return (factory.createTemplateConfiguration(project) as MoonRunConfiguration).also { it.target = target }
+    /** Makes the command line of this configuration with [workspace] and [moon], the location of the last load. */
+    private fun MoonRunConfiguration.commandLine(debug: Boolean = false): GeneralCommandLine {
+        service.executables.setLastSuccessfulLoad(MoonLocation(workspace, moon, ""))
+        return createCommandLine(debug)
     }
+
+    private fun configuration(target: String = "web:build"): MoonRunConfiguration = moonRunConfiguration(project, target)
 
     /** Saves this configuration to XML and loads the XML into a new configuration. */
     private fun MoonRunConfiguration.savedAndLoaded(): MoonRunConfiguration {
@@ -46,25 +44,25 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
     }
 
     fun testCommandLineRunsTheTargetInTheWorkspaceRoot() {
-        val commandLine = configuration().createCommandLine(workspace) { moon }
+        val commandLine = configuration().commandLine()
         assertEquals(moon.toString(), commandLine.exePath)
         assertEquals(listOf("run", "web:build"), commandLine.parametersList.list)
         assertEquals(workspace, commandLine.workingDirectory)
     }
 
     fun testCommandLineRunsAllTargets() {
-        val commandLine = configuration("web:build  api:build\tutils:build").createCommandLine(workspace) { moon }
+        val commandLine = configuration("web:build  api:build\tutils:build").commandLine()
         assertEquals(listOf("run", "web:build", "api:build", "utils:build"), commandLine.parametersList.list)
     }
 
     fun testCommandLineWithOnlyEmptyTargetsThrows() {
-        val e = Assert.assertThrows(ExecutionException::class.java) { configuration("\"\"").createCommandLine(workspace) { moon } }
+        val e = Assert.assertThrows(ExecutionException::class.java) { configuration("\"\"").commandLine() }
         assertEquals(MoonExplorerBundle.message("run.configuration.error.noTarget"), e.message)
     }
 
     fun testCommandLineForAffectedHasTheOptionAfterTheTargets() {
         val configuration = configuration("web:build api:build").also { it.affected = true }
-        val commandLine = configuration.createCommandLine(workspace) { moon }
+        val commandLine = configuration.commandLine()
         // The option --affected can have a value. Before the targets, moon reads the first target as its value.
         assertEquals(listOf("run", "web:build", "api:build", "--affected"), commandLine.parametersList.list)
         assertFalse(commandLine.parametersList.list.any { it.startsWith("--query") })
@@ -72,7 +70,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
 
     fun testCommandLineHasTheArgumentsAfterTwoDashes() {
         val configuration = configuration("web:test").also { it.arguments = "src/app.test.ts" }
-        val commandLine = configuration.createCommandLine(workspace) { moon }
+        val commandLine = configuration.commandLine()
         assertEquals(listOf("run", "web:test", "--", "src/app.test.ts"), commandLine.parametersList.list)
     }
 
@@ -83,7 +81,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
             it.force = true
             it.arguments = " \"src/a b.ts\" --watch "
         }
-        val commandLine = configuration.createCommandLine(workspace) { moon }
+        val commandLine = configuration.commandLine()
         assertEquals(
             listOf("run", "web:test", "--affected", "--force", "--", "src/a b.ts", "--watch"),
             commandLine.parametersList.list,
@@ -92,21 +90,21 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
 
     fun testCommandLineForForceHasTheOptionAfterTheTargets() {
         val configuration = configuration("web:build api:build").also { it.force = true }
-        val commandLine = configuration.createCommandLine(workspace) { moon }
+        val commandLine = configuration.commandLine()
         assertEquals(listOf("run", "web:build", "api:build", "--force"), commandLine.parametersList.list)
     }
 
     fun testCommandLineWithBlankArgumentsHasNoTwoDashes() {
         val configuration = configuration().also { it.arguments = "   " }
         assertEquals("", configuration.arguments)
-        assertEquals(listOf("run", "web:build"), configuration.createCommandLine(workspace) { moon }.parametersList.list)
+        assertEquals(listOf("run", "web:build"), configuration.commandLine().parametersList.list)
     }
 
     fun testCommandLineHasTheEnvironmentVariablesAndTheSystemEnvironment() {
         val configuration = configuration().also {
             it.environmentVariables = EnvironmentVariablesData.create(mapOf("DEBUG" to "*", "NODE_OPTIONS" to "--inspect=0"), true)
         }
-        val commandLine = configuration.createCommandLine(workspace) { moon }
+        val commandLine = configuration.commandLine()
         assertEquals(mapOf("DEBUG" to "*", "NODE_OPTIONS" to "--inspect=0"), commandLine.environment)
         assertEquals(GeneralCommandLine.ParentEnvironmentType.CONSOLE, commandLine.parentEnvironmentType)
     }
@@ -115,7 +113,7 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
         val configuration = configuration().also {
             it.environmentVariables = EnvironmentVariablesData.create(mapOf("DEBUG" to "*"), false)
         }
-        val commandLine = configuration.createCommandLine(workspace) { moon }
+        val commandLine = configuration.commandLine()
         assertEquals(GeneralCommandLine.ParentEnvironmentType.NONE, commandLine.parentEnvironmentType)
         // On Unix, GeneralCommandLine adds PWD for the working directory. On Windows, it does not add PWD.
         // The process does not get other variables, for example PATH.
@@ -124,30 +122,30 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
 
     fun testDebugCommandLineHasForceBeforeTwoDashesByDefault() {
         val configuration = configuration("api:start").also { it.arguments = "--port 3000" }
-        val commandLine = configuration.createCommandLine(workspace, debug = true) { moon }
+        val commandLine = configuration.commandLine(debug = true)
         assertEquals(listOf("run", "api:start", "--force", "--", "--port", "3000"), commandLine.parametersList.list)
         // The command of the Run action does not change.
-        assertEquals(listOf("run", "api:start", "--", "--port", "3000"), configuration.createCommandLine(workspace) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start", "--", "--port", "3000"), configuration.commandLine().parametersList.list)
     }
 
     fun testDebugCommandLineHasForceOneTime() {
         val configuration = configuration("api:start").also { it.force = true }
-        assertEquals(listOf("run", "api:start", "--force"), configuration.createCommandLine(workspace, debug = true) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start", "--force"), configuration.commandLine(debug = true).parametersList.list)
     }
 
     fun testDebugCommandLineWithoutTheSettingUsesTheForceOptionOfTheConfiguration() {
         project.service<MoonSettings>().debugWithoutCache = false
         val configuration = configuration("api:start")
-        assertEquals(listOf("run", "api:start"), configuration.createCommandLine(workspace, debug = true) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start"), configuration.commandLine(debug = true).parametersList.list)
         configuration.force = true
-        assertEquals(listOf("run", "api:start", "--force"), configuration.createCommandLine(workspace, debug = true) { moon }.parametersList.list)
+        assertEquals(listOf("run", "api:start", "--force"), configuration.commandLine(debug = true).parametersList.list)
     }
 
     fun testDebugCommandLineKeepsNodeOptionsOfTheConfiguration() {
         val configuration = configuration().also {
             it.environmentVariables = EnvironmentVariablesData.create(mapOf("NODE_OPTIONS" to "--max-old-space-size=4096"), true)
         }
-        val commandLine = configuration.createCommandLine(workspace, debug = true) { moon }
+        val commandLine = configuration.commandLine(debug = true)
         assertEquals("--max-old-space-size=4096", commandLine.environment["NODE_OPTIONS"])
     }
 
@@ -168,21 +166,23 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
         val configuration = configuration().also {
             it.environmentVariables = EnvironmentVariablesData.create(mapOf("DEBUG" to "*"), false)
         }
-        assertEquals(mapOf("DEBUG" to "*"), configuration.createCommandLine(workspace, debug = true) { moon }.environment)
+        assertEquals(mapOf("DEBUG" to "*"), configuration.commandLine(debug = true).environment)
     }
 
     fun testCommandLineKeepsTheColors() {
-        val commandLine = configuration().createCommandLine(workspace) { moon }
+        val commandLine = configuration().commandLine()
         assertFalse(commandLine.environment.containsKey("NO_COLOR"))
     }
 
     fun testCommandLineWithoutWorkspaceThrows() {
-        val e = Assert.assertThrows(ExecutionException::class.java) { configuration().createCommandLine(null) { moon } }
+        service.executables.projectDirProvider = { null }
+        val e = Assert.assertThrows(ExecutionException::class.java) { configuration().createCommandLine() }
         assertEquals(MoonExplorerBundle.message("run.configuration.error.noWorkspace"), e.message)
     }
 
     fun testCommandLineWithoutMoonThrows() {
-        val e = Assert.assertThrows(ExecutionException::class.java) { configuration().createCommandLine(workspace) { null } }
+        service.executables.search = { _, _ -> MoonExecutableSearch(null, emptyList()) }
+        val e = Assert.assertThrows(ExecutionException::class.java) { configuration().createCommandLine() }
         assertEquals(MoonExplorerBundle.message("run.configuration.error.moonNotFound"), e.message)
     }
 
@@ -301,7 +301,8 @@ class MoonRunConfigurationTest : BasePlatformTestCase() {
     }
 
     fun testRunWithoutWorkspaceStopsWithAMessageAndStartsNoProcess() {
-        // The light test project is not a moon workspace. Thus startProcess stops before it starts a process.
+        // Without a project directory, the plugin finds no moon workspace. Thus startProcess stops before it starts a process.
+        service.executables.projectDirProvider = { null }
         val configuration = configuration()
         val executor = DefaultRunExecutor.getRunExecutorInstance()
         val environment = ExecutionEnvironmentBuilder.create(project, executor, configuration).build()

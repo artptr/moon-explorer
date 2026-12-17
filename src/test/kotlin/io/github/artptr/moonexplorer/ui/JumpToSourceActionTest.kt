@@ -6,7 +6,6 @@ import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.keymap.KeymapManager
-import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.JBList
@@ -19,10 +18,10 @@ import io.github.artptr.moonexplorer.model.TasksState
 import io.github.artptr.moonexplorer.model.WorkspaceTasks
 import io.github.artptr.moonexplorer.model.workspacePath
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.awaitDispatching
 import io.github.artptr.moonexplorer.testData.tempWorkspace
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.atomic.AtomicReference
 import javax.swing.JLabel
 
 class JumpToSourceActionTest : BasePlatformTestCase() {
@@ -76,11 +75,7 @@ class JumpToSourceActionTest : BasePlatformTestCase() {
 
     /** Waits until the coroutine of the action completes. If the coroutine fails, the test fails with its exception. */
     private fun waitForAction() {
-        val job = action.lastJob ?: return
-        val failure = AtomicReference<Throwable?>()
-        job.invokeOnCompletion(failure::set)
-        PlatformTestUtil.waitWithEventsDispatching("The action did not complete", { job.isCompleted }, 10)
-        failure.get()?.let { throw AssertionError("The action failed", it) }
+        action.lastJob?.awaitDispatching("The action")
     }
 
     /** Gives the path of the file in the editor from the workspace root, and the line of the caret. */

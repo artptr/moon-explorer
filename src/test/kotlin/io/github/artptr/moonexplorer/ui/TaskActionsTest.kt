@@ -46,11 +46,9 @@ class TaskActionsTest : BasePlatformTestCase() {
     }
 
     fun testRunActionShowsTheTarget() {
-        val action = RunTaskAction()
-        val event = TestActionEvent.createTestEvent(action, context(task))
-        action.update(event)
-        assertTrue(event.presentation.isEnabledAndVisible)
-        assertEquals("Run 'web:build'", event.presentation.text)
+        val presentation = RunTaskAction().updatedPresentation(context(task))
+        assertTrue(presentation.isEnabledAndVisible)
+        assertEquals("Run 'web:build'", presentation.text)
     }
 
     fun testRunInProjectsRunsAllTargetsOfTheTaskName() {

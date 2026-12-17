@@ -9,7 +9,6 @@ import io.github.artptr.moonexplorer.MoonIcons
 import io.github.artptr.moonexplorer.model.ID_ORDER
 import io.github.artptr.moonexplorer.model.MoonTask
 import io.github.artptr.moonexplorer.model.MoonTasksService
-import io.github.artptr.moonexplorer.model.WorkspaceTasks
 import io.github.artptr.moonexplorer.model.loadedTasks
 import javax.swing.Icon
 
@@ -18,15 +17,13 @@ import javax.swing.Icon
  * The items are the tasks that [MoonTasksService] loaded. The provider does not start moon. If no load is complete, the list is empty.
  * The field contains targets with spaces between them. The platform gives the word at the caret as the prefix. Thus the completion replaces only this word.
  */
-class MoonTargetCompletionProvider(private val tasks: () -> WorkspaceTasks?) :
+class MoonTargetCompletionProvider(private val project: Project) :
     TextFieldWithAutoCompletionListProvider<MoonTask>(emptyList()),
     DumbAware {
 
-    constructor(project: Project) : this({ project.service<MoonTasksService>().state.value.loadedTasks })
-
     override fun getItems(prefix: String?, cached: Boolean, parameters: CompletionParameters?): Collection<MoonTask> {
         if (prefix == null) return emptyList()
-        return tasks()?.allTasks.orEmpty().sortedWith(this)
+        return project.service<MoonTasksService>().state.value.loadedTasks?.allTasks.orEmpty().sortedWith(this)
     }
 
     public override fun getLookupString(item: MoonTask): String = item.target
