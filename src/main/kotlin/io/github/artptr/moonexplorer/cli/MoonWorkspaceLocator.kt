@@ -1,6 +1,5 @@
 package io.github.artptr.moonexplorer.cli
 
-import com.intellij.openapi.util.SystemInfo
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -35,11 +34,9 @@ object MoonWorkspaceLocator {
      * If the file system ignores the case of names, the name of the file on the disk can be different, for example `Moon.yml`.
      * Then the function gives the name on the disk. The paths of the VFS also have this name, and [Path.equals] compares the names with the case.
      * Thus the editor finds the file in the loaded data. The function does not change [dir] and does not follow a symbolic link.
-     * If the file system does not ignore the case, the name that exists is the name on the disk. Then the function does not read [dir].
      */
     internal fun findConfigFile(dir: Path, baseName: String): Path? {
         val file = configFiles(dir, baseName).firstOrNull(Files::isRegularFile) ?: return null
-        if (SystemInfo.isFileSystemCaseSensitive) return file
         return nameOnDisk(dir, file.fileName.toString())?.let(dir::resolve) ?: file
     }
 
@@ -49,7 +46,8 @@ object MoonWorkspaceLocator {
 
     /**
      * Gives the name of the entry [name] of [dir] as the disk has it, or null if the function cannot read [dir].
-     * An entry with the same case has priority. A volume can be case-sensitive also if [SystemInfo.isFileSystemCaseSensitive] is false.
+     * An entry with the same case has priority. The function does not use [com.intellij.openapi.util.SystemInfo.isFileSystemCaseSensitive],
+     * because the case rule is a property of the volume, not of the operating system. For example, `/mnt/c` in WSL ignores the case.
      * The function reads only [dir]. [Path.toRealPath] also reads all parent directories if the file system ignores the case.
      */
     private fun nameOnDisk(dir: Path, name: String): String? {
