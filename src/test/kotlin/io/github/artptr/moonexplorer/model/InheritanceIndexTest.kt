@@ -79,13 +79,14 @@ class InheritanceIndexTest {
     fun dependentsContainInternalTasks() {
         val lint = index.file(all)!!.tasks.getValue("lint")
         assertEquals(mapOf("ui:lint" to setOf("ui:build", "ui:generate-icons")), state.dependents(lint))
-        assertEquals(2, dependentCount(state.dependents(lint)))
+        assertEquals(2, state.dependentCount(lint))
     }
 
     @Test
     fun dependentsAreEmptyWithoutTheTaskGraph() {
         val lint = withoutGraph.inheritanceIndex.file(all)!!.tasks.getValue("lint")
         assertEquals(emptyMap<String, Set<String>>(), withoutGraph.dependents(lint))
+        assertEquals(0, withoutGraph.dependentCount(lint))
         assertEquals(1, lint.mergedIn.size)
     }
 

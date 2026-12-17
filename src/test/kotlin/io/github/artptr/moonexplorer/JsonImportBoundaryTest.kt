@@ -10,14 +10,9 @@ import org.junit.Test
  */
 class JsonImportBoundaryTest {
 
-    private val jsonPackage = MainSources.packageDir("json")
-
     @Test
     fun onlyTheJsonPackageUsesJsonClasses() {
-        val violations = MainSources.kotlinFiles()
-            .filterNot { it.startsWith(jsonPackage) }
-            .filter { file -> file.readLines().any { JSON_REFERENCE.containsMatchIn(it) } }
-            .map(MainSources::path)
+        val violations = MainSources.filesUsing(JSON_REFERENCE, "json")
         assertEquals("These files use the JSON plugin or the package json outside the package json", emptyList<String>(), violations)
     }
 

@@ -21,6 +21,7 @@ import io.github.artptr.moonexplorer.run.MoonRunConfiguration
 import io.github.artptr.moonexplorer.run.MoonRunConfigurationProvider
 import io.github.artptr.moonexplorer.run.MoonRunConfigurationType
 import io.github.artptr.moonexplorer.run.MoonTaskRunner
+import io.github.artptr.moonexplorer.run.moonRunConfiguration
 import io.github.artptr.moonexplorer.run.removeMoonConfigurations
 
 /** The tests load the JavaScript plugin and the JavaScript debugger plugin. Refer to ADR 0009. */
@@ -62,9 +63,7 @@ class NodeDebugMoonRunConfigurationTest : BasePlatformTestCase() {
         return checkNotNull(result)
     }
 
-    private fun configuration(): MoonRunConfiguration =
-        (factory.createTemplateConfiguration(project) as MoonRunConfiguration)
-            .also { it.target = "api:start" }
+    private fun configuration(): MoonRunConfiguration = moonRunConfiguration(project, "api:start")
 
     fun testFactoryMakesAConfigurationThatTheJavaScriptDebuggerCanDebug() {
         val configuration = configuration()

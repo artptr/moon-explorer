@@ -6,18 +6,18 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
-import com.intellij.openapi.util.io.FileUtil
-import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.TestActionEvent
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.executables
 import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.model.loadRecorded
 import io.github.artptr.moonexplorer.schema.copyWorkspace
 import io.github.artptr.moonexplorer.testData.TestData
 import io.github.artptr.moonexplorer.testData.leaves
 import io.github.artptr.moonexplorer.testData.psiFileAt
+import io.github.artptr.moonexplorer.testData.tempWorkspace
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -101,12 +101,11 @@ class MoonTaskRunLineMarkerContributorTest : MoonTasksServiceTestCase() {
 
     fun testKeyThatTheConverterDoesNotFindHasNoIcon() {
         // The converter reads only the first YAML document. Thus the run icons do not find the keys of the second document. The hints use the same keys.
-        val root = FileUtil.createTempDirectory("moon-keys", null, true).toPath().toRealPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
+        val root = tempWorkspace("moon-keys", testRootDisposable)
         copyWorkspace(root, schemas = false)
         val path = root.resolve("apps/web/moon.yml")
         path.writeText("tasks: {}\n---\n" + path.readText())
-        service.projectDir = { root }
+        service.executables.projectDirProvider = { root }
         service.loadJson(TestData.recorded("query-projects.json"), root)
         assertEquals(emptyList<String>(), markers(project.psiFileAt(path)).map { it.first })
         assertEquals(listOf("test", "typecheck"), markers(project.psiFileAt(root.resolve(".moon/tasks/frontend.yml"))).map { it.first })

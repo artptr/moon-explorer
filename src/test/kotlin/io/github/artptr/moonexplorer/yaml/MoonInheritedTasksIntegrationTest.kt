@@ -3,18 +3,18 @@ package io.github.artptr.moonexplorer.yaml
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.command.WriteCommandAction
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.util.io.FileUtil
-import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiNamedElement
 import io.github.artptr.moonexplorer.config.MoonInheritedTasksGotoDeclarationHandler
 import io.github.artptr.moonexplorer.config.MoonInheritedTasksInspection
 import io.github.artptr.moonexplorer.config.configInsights
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.executables
 import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.tempWorkspace
+import io.github.artptr.moonexplorer.testData.virtualFileAt
 import java.nio.file.Path
 import kotlin.io.path.writeText
 
@@ -29,23 +29,12 @@ class MoonInheritedTasksIntegrationTest : MoonTasksServiceTestCase() {
 
     override fun setUp() {
         super.setUp()
-        // Use the real path. Thus the paths of the VFS and of the service are the same also if the temporary directory is a symbolic link.
-        root = FileUtil.createTempDirectory("moon-inherited", null, true).toPath().toRealPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
+        root = tempWorkspace("moon-inherited", testRootDisposable)
         FileUtil.copyDir(TestData.gutterWorkspace, root.toFile())
         root.resolve(".moon/tasks/one.yml").writeText("tasks:\n  check:\n    command: 'echo check'\n  clean:\n    command: 'echo clean'\n")
         root.resolve(".moon/tasks/two.yml").writeText("tasks:\n  clean:\n    command: 'echo clean two'\n")
-        service.projectDir = { root }
+        service.executables.projectDirProvider = { root }
         myFixture.enableInspections(MoonInheritedTasksInspection())
-    }
-
-    override fun tearDown() {
-        try {
-            // Close the files before the reset. Thus the IDE does not analyze them again after the deletion of the workspace.
-            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
-        } finally {
-            super.tearDown()
-        }
     }
 
     private val queryJson = """{"projects":[{"id":"app","source":"app","config":{"tasks":{"build":{}}},""" +
@@ -57,7 +46,7 @@ class MoonInheritedTasksIntegrationTest : MoonTasksServiceTestCase() {
         val caret = text.indexOf("<caret>")
         val file = root.resolve("app/moon.yaml")
         file.writeText(text.replace("<caret>", ""))
-        val virtualFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file)!!
+        val virtualFile = virtualFileAt(file)
         if (load) {
             service.loadJson(queryJson, root)
         }

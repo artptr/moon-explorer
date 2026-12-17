@@ -1,6 +1,5 @@
 package io.github.artptr.moonexplorer.ui
 
-import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -46,20 +45,15 @@ class TaskActionsTest : BasePlatformTestCase() {
         return runs
     }
 
-    private fun presentation(action: AnAction, context: DataContext) =
-        TestActionEvent.createTestEvent(action, context).also(action::update).presentation
-
     fun testRunActionShowsTheTarget() {
-        val action = RunTaskAction()
-        val event = TestActionEvent.createTestEvent(action, context(task))
-        action.update(event)
-        assertTrue(event.presentation.isEnabledAndVisible)
-        assertEquals("Run 'web:build'", event.presentation.text)
+        val presentation = RunTaskAction().updatedPresentation(context(task))
+        assertTrue(presentation.isEnabledAndVisible)
+        assertEquals("Run 'web:build'", presentation.text)
     }
 
     fun testRunInProjectsRunsAllTargetsOfTheTaskName() {
         val context = context(null, taskNameTasks = buildTasks)
-        val presentation = presentation(RunInProjectsAction(), context)
+        val presentation = RunInProjectsAction().updatedPresentation(context)
         assertTrue(presentation.isEnabledAndVisible)
         assertEquals("Run in 3 Projects", presentation.text)
         assertEquals(listOf(listOf("db:build", "ui:build", "utils:build") to false), runs(RunInProjectsAction(), context))
@@ -67,47 +61,45 @@ class TaskActionsTest : BasePlatformTestCase() {
 
     fun testRunAffectedInProjectsRunsAllTargetsWithAffected() {
         val context = context(null, taskNameTasks = buildTasks)
-        assertEquals("Run Affected in 3 Projects", presentation(RunAffectedInProjectsAction(), context).text)
+        assertEquals("Run Affected in 3 Projects", RunAffectedInProjectsAction().updatedPresentation(context).text)
         assertEquals(listOf(listOf("db:build", "ui:build", "utils:build") to true), runs(RunAffectedInProjectsAction(), context))
     }
 
     fun testRunInProjectsTextForOneProject() {
-        assertEquals("Run in 1 Project", presentation(RunInProjectsAction(), context(null, taskNameTasks = buildTasks.take(1))).text)
+        assertEquals("Run in 1 Project", RunInProjectsAction().updatedPresentation(context(null, taskNameTasks = buildTasks.take(1))).text)
     }
 
     fun testRunSelectedTasksRunsOnlyTheSelectedTasks() {
         val selected = listOf(task, MoonTask("audit", "api:audit", null))
         val context = context(null, tasks = selected)
-        assertEquals("Run 2 Tasks", presentation(RunSelectedTasksAction(), context).text)
+        assertEquals("Run 2 Tasks", RunSelectedTasksAction().updatedPresentation(context).text)
         assertEquals(listOf(listOf("web:build", "api:audit") to false), runs(RunSelectedTasksAction(), context))
     }
 
     fun testBulkActionsAreHiddenForAnEmptyList() {
         for (action in listOf(RunInProjectsAction(), RunAffectedInProjectsAction(), RunSelectedTasksAction())) {
             val context = context(null, tasks = emptyList(), taskNameTasks = emptyList())
-            assertFalse(presentation(action, context).isVisible)
+            assertFalse(action.updatedPresentation(context).isVisible)
             assertEmpty(runs(action, context))
         }
     }
 
     fun testBulkActionsAreHiddenWithoutTheirTasks() {
-        assertFalse(presentation(RunInProjectsAction(), context(task, tasks = buildTasks)).isVisible)
-        assertFalse(presentation(RunAffectedInProjectsAction(), context(task, tasks = buildTasks)).isVisible)
-        assertFalse(presentation(RunSelectedTasksAction(), context(task, taskNameTasks = buildTasks)).isVisible)
+        assertFalse(RunInProjectsAction().updatedPresentation(context(task, tasks = buildTasks)).isVisible)
+        assertFalse(RunAffectedInProjectsAction().updatedPresentation(context(task, tasks = buildTasks)).isVisible)
+        assertFalse(RunSelectedTasksAction().updatedPresentation(context(task, taskNameTasks = buildTasks)).isVisible)
     }
 
     fun testActionsAreHiddenWithoutATask() {
         for (action in listOf(RunTaskAction(), EditTaskSettingsAction())) {
-            val event = TestActionEvent.createTestEvent(action, context(null))
-            action.update(event)
-            assertFalse(event.presentation.isVisible)
+            assertFalse(action.updatedPresentation(context(null)).isVisible)
         }
     }
 
     fun testActionTextsKeepUnderscoresInTheTarget() {
         val task = MoonTask("build_test", "web:build_test", null)
         val presentations = listOf(RunTaskAction(), EditTaskSettingsAction()).map { action ->
-            TestActionEvent.createTestEvent(action, context(task)).also(action::update).presentation
+            action.updatedPresentation(context(task))
         }
         assertEquals(listOf("Run 'web:build_test'", "Edit 'web:build_test' Settings..."), presentations.map { it.text })
         assertEquals(listOf(0, 0), presentations.map { it.mnemonic })
@@ -122,7 +114,7 @@ class TaskActionsTest : BasePlatformTestCase() {
     fun testDebugActionShowsTheTargetAndDebugsTheTask() {
         val debugged = mutableListOf<String>()
         val action = debugAction(canDebug = true, debugged)
-        val presentation = presentation(action, context(task))
+        val presentation = action.updatedPresentation(context(task))
         assertTrue(presentation.isEnabledAndVisible)
         assertEquals("Debug 'web:build'", presentation.text)
         action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
@@ -132,15 +124,15 @@ class TaskActionsTest : BasePlatformTestCase() {
     fun testDebugActionIsHiddenIfTheIdeCannotDebugATask() {
         val debugged = mutableListOf<String>()
         val action = debugAction(canDebug = false, debugged)
-        assertFalse(presentation(action, context(task)).isVisible)
+        assertFalse(action.updatedPresentation(context(task)).isVisible)
         action.actionPerformed(TestActionEvent.createTestEvent(action, context(task)))
         assertEmpty(debugged)
     }
 
     fun testDebugActionIsHiddenWithoutATask() {
         val action = debugAction(canDebug = true)
-        assertFalse(presentation(action, context(null)).isVisible)
-        assertFalse(presentation(action, context(null, tasks = buildTasks)).isVisible)
+        assertFalse(action.updatedPresentation(context(null)).isVisible)
+        assertFalse(action.updatedPresentation(context(null, tasks = buildTasks)).isVisible)
     }
 
     fun testEditSettingsActionOpensTheConfigurationOfTheTask() {

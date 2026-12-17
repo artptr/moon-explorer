@@ -28,10 +28,10 @@ class TasksLoaderTest {
 
     private val recordedGraph = CliResult.Success(TestData.recorded("task-graph.json"))
 
-    private suspend fun loadTasks(dir: Path?, last: TasksState.Loaded? = null, query: suspend (Path) -> CliResult) =
+    private suspend fun loadTasks(dir: Path?, last: TasksState.Loaded? = null, query: suspend () -> CliResult) =
         TasksLoader.loadTasksIn(dir?.let(MoonWorkspaceLocator::findWorkspaceRoot), query, last)
 
-    private fun loadGraph(graph: suspend (Path) -> CliResult) = runBlocking { TasksLoader.loadTaskGraph(workspace, graph) }
+    private fun loadGraph(graph: suspend () -> CliResult) = runBlocking { TasksLoader.loadTaskGraph(graph) }
 
     private fun load(dir: Path?, result: CliResult, last: TasksState.Loaded? = null) = runBlocking { loadTasks(dir, last) { result } }
 
@@ -101,7 +101,7 @@ class TasksLoaderTest {
 
     @Test
     fun loadTaskGraphGivesNullForAFailure() {
-        val results = listOf<suspend (Path) -> CliResult>(
+        val results = listOf<suspend () -> CliResult>(
             { CliResult.Failed("moon cannot make the graph") },
             { CliResult.TimedOut },
             { CliResult.Success("not JSON") },

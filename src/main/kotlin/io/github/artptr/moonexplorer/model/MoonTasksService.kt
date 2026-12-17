@@ -64,25 +64,8 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
     internal var configWatch: ConfigWatch = ConfigWatch(null, null)
         private set
 
-    private val defaultProjectDir: () -> Path? = { project.service<MoonExecutableService>().projectDir() }
-    private val defaultFindExecutable: (String, Path) -> MoonExecutableSearch = { settingsPath, root ->
-        project.service<MoonExecutableService>().search(settingsPath, root)
-    }
-    private val defaultQueryProjects: suspend (MoonLocation) -> CliResult = ::queryProjects
-    private val defaultTaskGraph: suspend (MoonLocation) -> CliResult = ::taskGraph
-
-    /**
-     * Gives the IDE project directory. Tests change this value.
-     * Change it only on the test thread, before you call [refresh]. Each load uses the value from its call.
-     */
-    internal var projectDir: () -> Path? = defaultProjectDir
-
-    /**
-     * Finds moon with the path from the settings (the first argument) in the workspace root (the second argument).
-     * Each load with a workspace calls it one time. Tests change this value to a fake.
-     * Change it only on the test thread, before you call [refresh]. Each load uses the value from its call.
-     */
-    internal var findExecutable: (String, Path) -> MoonExecutableSearch = defaultFindExecutable
+    private val defaultQueryProjects: suspend (MoonLocation) -> CliResult = { runIn(it, MoonCli::queryProjects) }
+    private val defaultTaskGraph: suspend (MoonLocation) -> CliResult = { runIn(it, MoonCli::taskGraph) }
 
     /**
      * Runs `moon query projects` with the workspace root and the executable of the load. Tests change this value to a fake.
@@ -141,15 +124,16 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
         val current = _state.value
         setState(TasksState.Loading(current.lastLoaded, current.refreshFailure))
         // Read the inputs now. Thus a later change of these values does not go into this load.
-        val projectDirFn = projectDir
-        val findExecutableFn = findExecutable
+        // Each load with a workspace finds moon one time. Tests change the search and the project directory in MoonExecutableService.
+        val executables = project.service<MoonExecutableService>()
+        val projectDirFn = executables.projectDirProvider
+        val searchFn = executables.search
         val queryProjectsFn = queryProjects
         val taskGraphFn = taskGraph
         // The load runs moon, reads the disk, and compares the task graphs. Thus it does this work on a background thread.
         job = scope.launch(Dispatchers.IO) {
             previous?.join()
             val dir = projectDirFn()
-            val executables = project.service<MoonExecutableService>()
             val root = executables.workspaceRoot(dir)
             // The code gets the last successful load after the old load stops. The old load can set its result before it stops.
             val last = _state.value.lastLoaded
@@ -157,15 +141,15 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
             watchConfig(root, dir, last)
             // Find moon one time for the two commands. The runs also use the result of a successful load. Refer to MoonExecutableService.lastSuccessfulLoad.
             val settingsPath = executables.settingsPath
-            val searchResult = root?.let { findOnce(findExecutableFn, settingsPath, it) }
+            val searchResult = root?.let { findOnce(searchFn, settingsPath, it) }
             val executable = searchResult?.getOrNull()?.executable
             val location = if (root != null && executable != null) MoonLocation(root, executable, settingsPath) else null
             // Start moon task-graph now. Thus the two moon processes run at the same time.
             // The task graph runs in a child coroutine of the load. Thus a new load also cancels it.
-            val graph = location?.let { async { TasksLoader.loadTaskGraph(it.workspaceRoot) { _ -> taskGraphFn(it) } } }
+            val graph = location?.let { async { TasksLoader.loadTaskGraph { taskGraphFn(it) } } }
             // Without an executable, the query gives NotFound, or throws the error of the search again.
             // TasksLoader changes this error to UnexpectedError. Thus a search error gives the same state as an error of the query.
-            val query: suspend (Path) -> CliResult = { _ ->
+            val query: suspend () -> CliResult = {
                 location?.let { queryProjectsFn(it) } ?: CliResult.NotFound(searchResult?.getOrThrow()?.examined.orEmpty())
             }
             // A load with the same result gives the last instance. Thus the users of the state do not repeat their work for it.
@@ -199,7 +183,7 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
      * Calls [find] with [settingsPath] and [root]. The result keeps an [Exception] of [find].
      * [TasksLoader.loadTasksIn] handles the same exceptions. An [Error] goes to the caller.
      */
-    private fun findOnce(find: (String, Path) -> MoonExecutableSearch, settingsPath: String, root: Path): Result<MoonExecutableSearch> =
+    private fun findOnce(find: (String, Path?) -> MoonExecutableSearch, settingsPath: String, root: Path): Result<MoonExecutableSearch> =
         try {
             Result.success(find(settingsPath, root))
         } catch (e: Exception) {
@@ -218,11 +202,9 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
         configWatch = ConfigWatch(root, projectDir, last?.tasks?.sources.orEmpty())
     }
 
-    private suspend fun queryProjects(location: MoonLocation): CliResult =
-        MoonCli.queryProjects(location.executable, location.workspaceRoot, timeoutMillis())
-
-    private suspend fun taskGraph(location: MoonLocation): CliResult =
-        MoonCli.taskGraph(location.executable, location.workspaceRoot, timeoutMillis())
+    /** Runs [command] with the executable and the workspace root of [location], and with the time limit from [timeoutMillis]. */
+    private suspend fun runIn(location: MoonLocation, command: suspend (Path, Path, Int) -> CliResult): CliResult =
+        command(location.executable, location.workspaceRoot, timeoutMillis())
 
     /**
      * Runs [command] in [root] with the executable from [MoonExecutableService.executableFor].
@@ -241,14 +223,12 @@ class MoonTasksService(internal val project: Project, val scope: CoroutineScope)
      * Cancels the load, waits until it stops, and sets the state to [TasksState.Loading] without the last successful load.
      * Also cancels the refresh that waits, removes the data of the last successful load from [configWatch],
      * resets [MoonExecutableService],
-     * and sets [projectDir], [findExecutable], [queryProjects], [taskGraph], and [refreshDelay] to their default values. Only tests use this function.
+     * and sets [queryProjects], [taskGraph], and [refreshDelay] to their default values. Only tests use this function.
      * Call it only on the test thread.
      */
     @TestOnly
     internal suspend fun resetForTests() {
         val previous = synchronized(this) {
-            projectDir = defaultProjectDir
-            findExecutable = defaultFindExecutable
             queryProjects = defaultQueryProjects
             taskGraph = defaultTaskGraph
             refreshDelay = REFRESH_DELAY

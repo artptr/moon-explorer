@@ -1,12 +1,14 @@
 package io.github.artptr.moonexplorer.model
 
 import com.intellij.openapi.components.service
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.cli.MoonExecutableSearch
 import io.github.artptr.moonexplorer.schema.MoonSchemaService
 import io.github.artptr.moonexplorer.schema.prepareForTests
+import io.github.artptr.moonexplorer.settings.MoonExecutableService
 import io.github.artptr.moonexplorer.settings.MoonSettings
 import io.github.artptr.moonexplorer.settings.resetForTests
 import io.github.artptr.moonexplorer.testData.TestData
@@ -27,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * A test that uses [MoonTasksService]. setUp calls [prepareForTests]. tearDown resets the service and [MoonSettings].
  * The light project is the same for all tests. Thus the next test does not get the state of this test.
- * A subclass that overrides tearDown does its own cleanup first, and then calls `super.tearDown()`.
+ * tearDown closes the open files. A subclass that overrides tearDown does its own cleanup first, and then calls `super.tearDown()`.
  */
 abstract class MoonTasksServiceTestCase : BasePlatformTestCase() {
 
@@ -43,6 +45,16 @@ abstract class MoonTasksServiceTestCase : BasePlatformTestCase() {
     }
 
     override fun tearDown() {
+        try {
+            // Close the files before the reset. Thus the IDE does not analyze them again after the deletion of a temporary workspace.
+            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
+        } finally {
+            resetServices()
+        }
+    }
+
+    /** Resets [MoonSettings], [MoonSchemaService], and [service]. Then calls tearDown of [BasePlatformTestCase]. */
+    private fun resetServices() {
         try {
             project.service<MoonSettings>().resetForTests()
             // If the reset of the schema service fails, also reset the tasks service. Thus the next test does not get the data that this test loaded.
@@ -81,6 +93,12 @@ fun resetWithTimeout(timeout: Duration = 10.seconds, reset: suspend () -> Unit) 
 val TEST_MOON: Path get() = TestData.workspaceRoot.resolve("node_modules/.bin/test-moon")
 
 /**
+ * The service that finds moon for the loads of this service. Tests change its project directory and its search.
+ * [MoonTasksService.resetForTests] resets them.
+ */
+val MoonTasksService.executables: MoonExecutableService get() = project.service()
+
+/**
  * Removes the state and the load of the previous test. The light project is the same for all tests.
  * Then sets the test workspace, the executable [TEST_MOON], and the recorded output of `moon query projects` and `moon task-graph`.
  * Thus the tests do not start moon.
@@ -91,8 +109,8 @@ fun MoonTasksService.prepareForTests() {
     project.service<MoonSchemaService>().prepareForTests()
     resetWithTimeout { resetForTests() }
     awaitRunMarkersRefresher()
-    projectDir = { TestData.workspace.toPath() }
-    findExecutable = { _, _ -> MoonExecutableSearch(TEST_MOON, emptyList()) }
+    executables.projectDirProvider = { TestData.workspace.toPath() }
+    executables.search = { _, _ -> MoonExecutableSearch(TEST_MOON, emptyList()) }
     queryProjects = { CliResult.Success(TestData.recorded("query-projects.json")) }
     taskGraph = { CliResult.Success(TestData.recorded("task-graph.json")) }
 }
@@ -164,7 +182,7 @@ fun MoonTasksService.startEndlessRefresh(): TasksState {
 
 /** Loads with no IDE project directory and waits for the [TasksState.NoWorkspace] state. */
 fun MoonTasksService.loadNoWorkspace() {
-    projectDir = { null }
+    executables.projectDirProvider = { null }
     refresh()
     awaitState(TasksState.NoWorkspace)
 }

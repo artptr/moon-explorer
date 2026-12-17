@@ -5,7 +5,6 @@ import com.intellij.openapi.vfs.toNioPathOrNull
 import io.github.artptr.moonexplorer.cli.MoonWorkspaceLocator
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.extension
 
 /**
  * A configuration file of a task or a project. [path] is absolute.
@@ -46,11 +45,6 @@ internal fun findExistingConfigFiles(tasks: WorkspaceTasks, root: Path): Existin
     return ExistingConfigFiles(projects, inherited)
 }
 
-private val YAML_EXTENSIONS = setOf("yml", "yaml")
-
-/** Gives true if [path] is a YAML file. */
-internal fun isYamlFile(path: Path): Boolean = path.extension.lowercase() in YAML_EXTENSIONS
-
 /** Gives the path of [path] from the workspace root, with `/` as the separator. Example: `.moon/tasks/all.yml`. */
 fun TasksState.Loaded.workspacePath(path: Path): String =
     vfsPath(if (path.startsWith(root)) root.relativize(path) else path)
@@ -64,7 +58,7 @@ fun taskSourceFiles(state: TasksState.Loaded, target: String): List<SourceFile> 
     val projectId = targetProjectId(target)
     val taskId = targetTaskId(target)
     val configs = state.tasks.taskConfigs[projectId] ?: return emptyList()
-    val own = if (taskId in configs.ownTasks) state.configFiles.projects[projectId]?.let { SourceFile(it, taskId) } else null
+    val own = if (taskId in configs.ownTasks) projectSourceFile(state, projectId, taskId) else null
     // The task key in an inherited file is the global task ID. It is different from the task ID if the project renames the task.
     val layers = configs.inheritedLayers[taskId].orEmpty().mapNotNull { layer ->
         state.configFiles.inherited[layer.file]?.let { SourceFile(it, layer.globalId) }
@@ -95,42 +89,3 @@ sealed interface TaskKeyTargets {
 
 /** Gives the path of this file in the form of the paths of [ExistingConfigFiles]: absolute and normalized. Gives null if the file is not on the disk. */
 internal fun VirtualFile.configFilePath(): Path? = toNioPathOrNull()?.toAbsolutePath()?.normalize()
-
-private val TASKS_LINE = Regex("""^(?:tasks|'tasks'|"tasks")\s*:\s*(?:#.*)?$""")
-private val KEY = Regex("""^(?:'((?:[^']|'')*)'|"([^"]*)"|([^\s#'"][^:#]*?))\s*:(?:\s|$)""")
-
-/**
- * Gives the offset of the key [taskId] below the top-level key `tasks:` in the YAML text [text]. Gives null if the text does not contain the key.
- *
- * The function does a text search and does not parse YAML. Thus it finds task keys only in a block mapping with one task key on each line.
- * The first line below `tasks:` sets the indentation of the task keys. The function ignores the keys with more indentation, for example `deps:`.
- * The search stops at the next top-level key.
- */
-fun findTaskKeyOffset(text: CharSequence, taskId: String): Int? {
-    var inTasks = false
-    var indent: Int? = null
-    var start = 0
-    while (start <= text.length) {
-        val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
-        val line = text.subSequence(start, end).toString().removeSuffix("\r")
-        val lineStart = start
-        start = end + 1
-        if (!inTasks) {
-            inTasks = TASKS_LINE.matches(line)
-            continue
-        }
-        val content = line.trimStart(' ')
-        if (content.isEmpty() || content.startsWith('#')) continue
-        val lineIndent = line.length - content.length
-        if (lineIndent == 0) return null
-        if (indent == null) indent = lineIndent
-        if (lineIndent == indent && keyOf(content) == taskId) return lineStart + lineIndent
-    }
-    return null
-}
-
-/** Gives the key at the start of [content], or null if [content] does not start with a key. The function removes the quotes. */
-private fun keyOf(content: String): String? {
-    val match = KEY.find(content) ?: return null
-    return match.groups[1]?.value?.replace("''", "'") ?: match.groups[2]?.value ?: match.groupValues[3]
-}

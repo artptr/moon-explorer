@@ -12,16 +12,14 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.SourceFile
-import io.github.artptr.moonexplorer.model.findTaskKeyOffset
-import io.github.artptr.moonexplorer.model.isYamlFile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Starts to open [target] on a background thread. Refer to [openConfigFile]. */
-internal fun openConfigTarget(project: Project, target: SourceFile) {
+/** Starts to open [target] on a background thread and gives the coroutine. Refer to [openConfigFile]. */
+internal fun openConfigTarget(project: Project, target: SourceFile): Job =
     project.service<MoonTasksService>().scope.launch { openConfigFile(project, target) }
-}
 
 /**
  * Opens [target] in the editor. If [SourceFile.taskId] is not null, the editor shows the task key. Refer to [taskKeyOffset].

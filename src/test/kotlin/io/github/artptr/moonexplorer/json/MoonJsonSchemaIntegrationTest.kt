@@ -2,14 +2,10 @@ package io.github.artptr.moonexplorer.json
 
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.components.service
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.util.Disposer
-import com.intellij.openapi.util.io.FileUtil
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.impl.http.HttpVirtualFile
 import com.intellij.openapi.vfs.impl.http.RemoteFileState
-import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
 import com.jetbrains.jsonSchema.extension.JsonSchemaProviderFactory
@@ -19,6 +15,7 @@ import com.jetbrains.jsonSchema.impl.inspections.JsonSchemaComplianceInspection
 import com.jetbrains.jsonSchema.remote.JsonFileResolver
 import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.executables
 import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.schema.MoonSchema
 import io.github.artptr.moonexplorer.schema.MoonSchemaService
@@ -30,6 +27,8 @@ import io.github.artptr.moonexplorer.schema.copyWorkspace
 import io.github.artptr.moonexplorer.schema.jsonString
 import io.github.artptr.moonexplorer.schema.recordedTemplates
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.tempWorkspace
+import io.github.artptr.moonexplorer.testData.virtualFileAt
 import org.jetbrains.yaml.schema.YamlJsonSchemaHighlightingInspection
 import java.nio.file.Files
 import java.nio.file.Path
@@ -50,22 +49,11 @@ class MoonJsonSchemaIntegrationTest : MoonTasksServiceTestCase() {
 
     override fun setUp() {
         super.setUp()
-        // Use the real path. Thus the paths of the VFS and of the service are the same also if the temporary directory is a symbolic link.
-        root = FileUtil.createTempDirectory("moon-json-schemas", null, true).toPath().toRealPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
-        service.projectDir = { root }
+        root = tempWorkspace("moon-json-schemas", testRootDisposable)
+        service.executables.projectDirProvider = { root }
         schemas = project.service<MoonSchemaService>()
         schemas.templates = { CliResult.Success(recordedTemplates(it)) }
         myFixture.enableInspections(YamlJsonSchemaHighlightingInspection())
-    }
-
-    override fun tearDown() {
-        try {
-            // Close the files before the reset. Thus the IDE does not examine them again after the deletion of the workspace.
-            FileEditorManagerEx.getInstanceEx(project).closeAllFiles()
-        } finally {
-            super.tearDown()
-        }
     }
 
     /** Copies the workspace, adds [extraFiles], loads the tasks, and waits for a mapping that agrees with [ready]. */
@@ -83,7 +71,7 @@ class MoonJsonSchemaIntegrationTest : MoonTasksServiceTestCase() {
         return schemas.awaitMapping { it != null && ready(it) }!!
     }
 
-    private fun file(path: String): VirtualFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve(path)) ?: error("No file $path")
+    private fun file(path: String): VirtualFile = virtualFileAt(root.resolve(path))
 
     private fun schemaFilesFor(path: String): List<String> = schemaFilesFor(file(path))
 
@@ -91,7 +79,7 @@ class MoonJsonSchemaIntegrationTest : MoonTasksServiceTestCase() {
 
     /** Adds [dir] to the content of the test project until the end of the test. */
     private fun addContentRoot(dir: Path) {
-        val dirFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(dir)!!.also { it.refresh(false, true) }
+        val dirFile = virtualFileAt(dir).also { it.refresh(false, true) }
         PsiTestUtil.addContentRoot(module, dirFile)
         Disposer.register(testRootDisposable) { PsiTestUtil.removeContentEntry(module, dirFile) }
     }
@@ -213,8 +201,7 @@ class MoonJsonSchemaIntegrationTest : MoonTasksServiceTestCase() {
     }
 
     fun testTemplateOutsideTheWorkspaceGetsTheSchema() {
-        val external = FileUtil.createTempDirectory("moon-external-templates", null, true).toPath().toRealPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, external.toString())
+        val external = tempWorkspace("moon-external-templates", testRootDisposable)
         val template = external.resolve("lib").createDirectories().resolve("template.yml")
         template.writeText("title: 'Library'\ndescription: 'A library.'\nbadTemplateKey: true\n")
         // For example, `generator.templates: ['../shared']` in the workspace configuration.
@@ -222,7 +209,7 @@ class MoonJsonSchemaIntegrationTest : MoonTasksServiceTestCase() {
         // The external directory is in the content of the IDE project. Otherwise the daemon does not show the schema warnings.
         addContentRoot(external)
         val mapping = prepareWorkspace()
-        val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(template)!!
+        val file = virtualFileAt(template)
         assertEquals(listOf(mapping.localSchemaPath(MoonSchema.TEMPLATE)), schemaFilesFor(file))
         myFixture.configureFromExistingVirtualFile(file)
         assertEquals(listOf("badTemplateKey"), warnings())

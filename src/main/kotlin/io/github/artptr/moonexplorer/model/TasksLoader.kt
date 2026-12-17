@@ -25,17 +25,18 @@ object TasksLoader {
     }
 
     /**
-     * Runs [queryProjects] in the workspace [root] and reads the output. If [root] is null, the function gives [TasksState.NoWorkspace].
+     * Runs [queryProjects] and reads the output. [root] is the workspace root, in which [queryProjects] runs moon.
+     * If [root] is null, the function gives [TasksState.NoWorkspace] and does not call [queryProjects].
      * The output of `moon query projects` contains the tasks, the `stack` value, and the `layer` value of each project.
      * After a success, the function finds the configuration files on the disk.
      * [last] is the result of the last successful load, or null. If the new result is the same as [last], the function gives [last].
      * The state keeps the task graph of [last] until [loadTaskGraph] gives the new task graph.
      * Thus the dependents do not go from the state during a refresh. Call this function on a background thread.
      */
-    suspend fun loadTasksIn(root: Path?, queryProjects: suspend (Path) -> CliResult, last: TasksState.Loaded? = null): TasksState {
+    suspend fun loadTasksIn(root: Path?, queryProjects: suspend () -> CliResult, last: TasksState.Loaded? = null): TasksState {
         if (root == null) return TasksState.NoWorkspace
         return try {
-            when (val result = queryProjects(root)) {
+            when (val result = queryProjects()) {
                 is CliResult.Success -> loadedState(QueryProjectsParser.parse(result.stdout), root, last)
                 is CliFailure -> TasksState.MoonFailed(moonFailure(result))
             }
@@ -51,11 +52,11 @@ object TasksLoader {
     }
 
     /**
-     * Runs [taskGraph] in [root] and reads the output. Gives null if the command fails or if the plugin cannot read the output.
+     * Runs [taskGraph] and reads the output. Gives null if the command fails or if the plugin cannot read the output.
      * Call this function on a background thread.
      */
-    suspend fun loadTaskGraph(root: Path, taskGraph: suspend (Path) -> CliResult): TaskGraph? = try {
-        when (val result = taskGraph(root)) {
+    suspend fun loadTaskGraph(taskGraph: suspend () -> CliResult): TaskGraph? = try {
+        when (val result = taskGraph()) {
             is CliResult.Success -> TaskGraphParser.parse(result.stdout).also { if (it == null) thisLogger().warn("The output of moon task-graph has no task data") }
 
             is CliFailure -> {

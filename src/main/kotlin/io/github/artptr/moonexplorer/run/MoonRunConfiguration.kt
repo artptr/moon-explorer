@@ -25,7 +25,6 @@ import io.github.artptr.moonexplorer.model.loadedTasks
 import io.github.artptr.moonexplorer.model.targetProjectId
 import io.github.artptr.moonexplorer.model.targetTaskId
 import io.github.artptr.moonexplorer.settings.MoonSettings
-import java.nio.file.Path
 
 /** The saved values of a moon run configuration. */
 class MoonRunConfigurationOptions : LocatableRunConfigurationOptions() {
@@ -130,10 +129,6 @@ open class MoonRunConfiguration(project: Project, factory: ConfigurationFactory,
      */
     internal fun createCommandLine(debug: Boolean = false): GeneralCommandLine =
         moonCommandLine(project, runArgs(forceOption(debug))).withEnvironmentVariables(debug)
-
-    /** Makes the command line in [workspaceRoot] with the executable from [findExecutable]. Tests give the values. */
-    internal fun createCommandLine(workspaceRoot: Path?, debug: Boolean = false, findExecutable: () -> Path?): GeneralCommandLine =
-        moonCommandLine(runArgs(forceOption(debug)), workspaceRoot, findExecutable).withEnvironmentVariables(debug)
 
     /** Gives true if the command has the option --force. */
     private fun forceOption(debug: Boolean): Boolean = force || (debug && project.service<MoonSettings>().debugWithoutCache)

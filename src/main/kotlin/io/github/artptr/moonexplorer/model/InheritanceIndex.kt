@@ -156,5 +156,11 @@ internal fun TasksState.Loaded.dependents(task: GlobalTaskInheritance): Map<Stri
     }.toMap().toSortedMap(ID_ORDER)
 }
 
-/** Gives the number of direct dependents in [dependents]. A dependent below more than one target counts one time. */
-internal fun dependentCount(dependents: Map<String, Set<String>>): Int = dependents.values.flatMapTo(HashSet()) { it }.size
+/**
+ * Gives the number of the direct dependents of [task], the same dependents as [dependents]. A dependent below more than one target counts one time.
+ * The function does not make the sorted map of [dependents]. Thus the hints can count the dependents of each global task at each analysis.
+ */
+internal fun TasksState.Loaded.dependentCount(task: GlobalTaskInheritance): Int {
+    val graph = taskGraph?.dependents ?: return 0
+    return task.inheritedBy.entries.flatMapTo(HashSet()) { (projectId, localId) -> graph[taskTarget(projectId, localId)].orEmpty() }.size
+}

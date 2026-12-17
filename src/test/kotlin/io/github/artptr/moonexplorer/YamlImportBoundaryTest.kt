@@ -10,14 +10,9 @@ import org.junit.Test
  */
 class YamlImportBoundaryTest {
 
-    private val yamlPackage = MainSources.packageDir("yaml")
-
     @Test
     fun onlyTheYamlPackageUsesYamlClasses() {
-        val violations = MainSources.kotlinFiles()
-            .filterNot { it.startsWith(yamlPackage) }
-            .filter { file -> file.readLines().any { YAML_REFERENCE.containsMatchIn(it) } }
-            .map(MainSources::path)
+        val violations = MainSources.filesUsing(YAML_REFERENCE, "yaml")
         assertEquals("These files use org.jetbrains.yaml or the package yaml outside the package yaml", emptyList<String>(), violations)
     }
 

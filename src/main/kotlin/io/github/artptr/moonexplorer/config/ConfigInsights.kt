@@ -197,7 +197,7 @@ class ConfigInsights internal constructor(
     /** The count of the dependents reads all projects that inherit the task. Thus the insights calculate the hints one time. */
     private val dependentsHints: List<ConfigHint> by lazy {
         globalTaskKeys.mapNotNull { (key, task) ->
-            val count = dependentCount(state.dependents(task))
+            val count = state.dependentCount(task)
             if (count == 0) return@mapNotNull null
             ConfigHint(key.element, MoonExplorerBundle.message("hint.dependents", count), dependentsList(state, file, key.id), key.id)
         }

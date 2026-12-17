@@ -15,10 +15,7 @@ import org.junit.Assert
 /** The checks and the completion of the targets. They use the tasks that [io.github.artptr.moonexplorer.model.MoonTasksService] loaded. */
 class MoonRunConfigurationCheckTest : MoonTasksServiceTestCase() {
 
-    private fun configuration(target: String): MoonRunConfiguration {
-        val factory = MoonRunConfigurationType.getInstance().factory
-        return (factory.createTemplateConfiguration(project) as MoonRunConfiguration).also { it.target = target }
-    }
+    private fun configuration(target: String): MoonRunConfiguration = moonRunConfiguration(project, target)
 
     fun testUnknownTargetIsAWarning() {
         service.loadRecorded()
