@@ -10,8 +10,6 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
-import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.PlatformTestUtil
@@ -19,9 +17,12 @@ import io.github.artptr.moonexplorer.config.MoonCodeVisionProvider
 import io.github.artptr.moonexplorer.config.MoonInheritedCodeVisionProvider
 import io.github.artptr.moonexplorer.config.MoonMergedCodeVisionProvider
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
+import io.github.artptr.moonexplorer.model.executables
 import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.run.MoonRunConfiguration
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.tempWorkspace
+import io.github.artptr.moonexplorer.testData.virtualFileAt
 import io.github.artptr.moonexplorer.ui.MoonTaskRunConfigurationProducer
 import io.github.artptr.moonexplorer.ui.RunMarkersRefresher
 import io.github.artptr.moonexplorer.ui.recordRestarts
@@ -40,11 +41,9 @@ class MoonTaskGutterIntegrationTest : MoonTasksServiceTestCase() {
 
     override fun setUp() {
         super.setUp()
-        // Use the real path. Thus the paths of the VFS and of the service are the same also if the temp directory is a symbolic link.
-        root = FileUtil.createTempDirectory("moon-gutter", null, true).toPath().toRealPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
+        root = tempWorkspace("moon-gutter", testRootDisposable)
         FileUtil.copyDir(TestData.gutterWorkspace, root.toFile())
-        service.projectDir = { root }
+        service.executables.projectDirProvider = { root }
         restarted = project.service<RunMarkersRefresher>().recordRestarts(testRootDisposable, callReal = true)
     }
 
@@ -118,7 +117,7 @@ class MoonTaskGutterIntegrationTest : MoonTasksServiceTestCase() {
     }
 
     private fun open(path: String) {
-        val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve(path)) ?: error("No file $path")
+        val file = virtualFileAt(root.resolve(path))
         myFixture.configureFromExistingVirtualFile(file)
     }
 
@@ -137,7 +136,7 @@ class MoonTaskGutterIntegrationTest : MoonTasksServiceTestCase() {
      */
     private fun renameProjectFileToADifferentCase(): Boolean {
         if (SystemInfo.isFileSystemCaseSensitive) return false
-        val file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(root.resolve("app/moon.yaml")) ?: error("No file app/moon.yaml")
+        val file = virtualFileAt(root.resolve("app/moon.yaml"))
         WriteAction.runAndWait<Exception> { file.rename(this, "Moon.yaml") }
         return true
     }

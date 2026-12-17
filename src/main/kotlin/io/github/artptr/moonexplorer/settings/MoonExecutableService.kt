@@ -76,20 +76,14 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
      * If not, it finds moon again. Call this function on a background thread.
      */
     fun executableFor(root: Path): MoonExecutableSearch =
-        lastSuccessfulLoad()?.takeIf { it.workspaceRoot == root }?.let { MoonExecutableSearch(it.executable, emptyList()) } ?: findInWorkspace(root)
-
-    /**
-     * Finds moon with the path from the settings in [workspaceRoot]. Use this function if the caller has the workspace root.
-     * Call this function on a background thread.
-     */
-    fun findInWorkspace(workspaceRoot: Path?): MoonExecutableSearch = search(settingsPath, workspaceRoot)
+        lastSuccessfulLoad()?.takeIf { it.workspaceRoot == root }?.let { MoonExecutableSearch(it.executable, emptyList()) } ?: search(settingsPath, root)
 
     /**
      * Finds moon with [settingsPath] and the workspace root of the IDE project. The settings page gives the text of its field.
      * The result also contains the path from [settingsPath]. Thus the settings page can show a warning if the plugin does not use this path.
      * Call this function on a background thread.
      */
-    fun check(settingsPath: String): MoonExecutableCheck = check(settingsPath, projectDir())
+    fun check(settingsPath: String): MoonExecutableCheck = check(settingsPath, projectDirProvider())
 
     /**
      * Finds the workspace root from [projectDir] and then does [check] in [env]. Tests give the values.
@@ -111,7 +105,7 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
      * Gives the workspace root for [projectDir], or null if [projectDir] is not in a moon workspace.
      * The default value of [projectDir] is the directory of the IDE project. Call this function on a background thread.
      */
-    fun workspaceRoot(projectDir: Path? = projectDir()): Path? = projectDir?.let(MoonWorkspaceLocator::findWorkspaceRoot)
+    fun workspaceRoot(projectDir: Path? = projectDirProvider()): Path? = projectDir?.let(MoonWorkspaceLocator::findWorkspaceRoot)
 
     /** Removes the location of the last successful load, and sets [search] and [projectDirProvider] to their default values. Only tests use this function. */
     @TestOnly
@@ -120,7 +114,4 @@ class MoonExecutableService(private val project: Project, val scope: CoroutineSc
         projectDirProvider = defaultProjectDir
         lastLoadLocation = null
     }
-
-    /** Gives the directory of the IDE project, or null if the project has no directory. Refer to [projectDirProvider]. */
-    internal fun projectDir(): Path? = projectDirProvider()
 }

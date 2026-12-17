@@ -6,9 +6,6 @@ import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
-import com.intellij.openapi.util.io.FileUtil
-import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -16,6 +13,8 @@ import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.SourceFile
 import io.github.artptr.moonexplorer.testData.TestData
 import io.github.artptr.moonexplorer.testData.psiFileAt
+import io.github.artptr.moonexplorer.testData.tempWorkspace
+import io.github.artptr.moonexplorer.testData.virtualFileAt
 import kotlinx.coroutines.launch
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,9 +43,7 @@ class ConfigNavigationTest : MoonTasksServiceTestCase() {
 
     /** Writes [text] to the file [name] in a temporary directory and gives the path of the file. */
     private fun tempFile(name: String, text: String): Path {
-        // The JVM deletes the directory when the tests complete.
-        val dir = FileUtil.createTempDirectory("moon-explorer-test", null, true).toPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, dir.toString())
+        val dir = tempWorkspace("moon-explorer-test", testRootDisposable)
         return Files.writeString(dir.resolve(name), text)
     }
 
@@ -82,7 +79,7 @@ class ConfigNavigationTest : MoonTasksServiceTestCase() {
 
     fun testKeyUsesTheChangesThatTheIdeDidNotCommit() {
         val path = tempFile("moon.yml", "tasks:\n  lint:\n    command: x\n  build:\n    command: y\n")
-        val document = FileDocumentManager.getInstance().getDocument(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path)!!)!!
+        val document = FileDocumentManager.getInstance().getDocument(virtualFileAt(path))!!
         // The PSI of the file is older than the document. The key build is at a different offset in the PSI.
         PsiDocumentManager.getInstance(project).getPsiFile(document)
         WriteCommandAction.runWriteCommandAction(project) { document.insertString(0, "# The tasks of the project.\n") }

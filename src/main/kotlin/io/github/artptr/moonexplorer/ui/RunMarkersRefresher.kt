@@ -12,10 +12,10 @@ import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import io.github.artptr.moonexplorer.config.hasConfigConverter
 import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.TasksState
 import io.github.artptr.moonexplorer.model.configFilePath
-import io.github.artptr.moonexplorer.model.isYamlFile
 import io.github.artptr.moonexplorer.model.lastLoaded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +33,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * Thus the refresher also clears the modification stamp of each editor of the file.
  *
  * The refresher examines the configuration files of the old data and of the new data. Thus the refresher also removes the icon of a removed task.
- * Only YAML files have these items. Thus the refresher examines only the YAML files. The refresher does not use YAML classes.
- * If a later contributor adds run icons for a different file format, add this format to [runMarkerPaths].
+ * Only the files that a converter can read have these items. Thus the refresher starts the analysis only of these files.
+ * Refer to [hasConfigConverter]. The refresher does not use YAML classes.
  *
  * If the update after a load fails, the refresher writes a warning to the log and continues. Thus the next load updates the files again.
  */
@@ -89,6 +89,7 @@ class RunMarkersRefresher(private val project: Project, scope: CoroutineScope) {
             openFiles
                 .filter { it.isValid && it.configFilePath() in paths }
                 .mapNotNull { PsiManager.getInstance(project).findFile(it) }
+                .filter(::hasConfigConverter)
         }
         if (files.isEmpty()) return
         withContext(Dispatchers.EDT) {
@@ -108,8 +109,8 @@ class RunMarkersRefresher(private val project: Project, scope: CoroutineScope) {
 }
 
 /**
- * Gives the YAML configuration files of the projects and the inherited YAML files of [state].
- * Only these files have run icons, inheritance icons, and Code Vision hints.
+ * Gives the configuration files of the projects and the inherited files of [state].
+ * Only these files can have run icons, inheritance icons, and Code Vision hints.
  */
 internal fun runMarkerPaths(state: TasksState.Loaded?): Set<Path> =
-    state?.configFiles?.let { it.projects.values + it.inherited.values }?.filterTo(HashSet(), ::isYamlFile).orEmpty()
+    state?.configFiles?.let { it.projects.values + it.inherited.values }?.toSet().orEmpty()

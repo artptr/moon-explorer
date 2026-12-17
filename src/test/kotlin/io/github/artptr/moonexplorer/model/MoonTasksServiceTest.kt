@@ -49,7 +49,7 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
         project.service<MoonSettings>().executablePath = moon.toString()
         // Use the default query, not the fake from setUp.
         resetWithTimeout { service.resetForTests() }
-        service.projectDir = { TestData.workspace.toPath() }
+        service.executables.projectDirProvider = { TestData.workspace.toPath() }
         service.refresh()
         val expected = MoonProject("query-projects", listOf(MoonTask("t", "query-projects:t", null)))
         val graph = TaskGraph(mapOf("a:b" to setOf("task-graph---json")))
@@ -163,7 +163,7 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
         settings.timeoutSeconds = 1
         // Use the default query, not the fake from setUp.
         resetWithTimeout { service.resetForTests() }
-        service.projectDir = { TestData.workspace.toPath() }
+        service.executables.projectDirProvider = { TestData.workspace.toPath() }
         service.refresh()
         service.awaitState(TasksState.MoonFailed(MoonFailure.TimedOut))
     }
@@ -195,7 +195,7 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testRefreshAfterNoWorkspaceDoesNotKeepTheOldTasks() {
         service.loadRecorded()
         service.loadNoWorkspace()
-        service.projectDir = { TestData.workspace.toPath() }
+        service.executables.projectDirProvider = { TestData.workspace.toPath() }
         assertEquals(TasksState.Loading(null), service.startEndlessRefresh())
     }
 
@@ -299,13 +299,13 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testNoWorkspaceRemovesTheLastSuccessfulLoad() {
         service.loadRecorded()
         val empty = FileUtil.createTempDirectory("no-workspace", null, true).toPath()
-        service.projectDir = { empty }
+        service.executables.projectDirProvider = { empty }
         service.refresh()
         service.awaitState(TasksState.NoWorkspace)
         assertNull(service.configWatch.root)
         assertEmpty(service.configWatch.sources)
         // A failure after the next refresh is not stale.
-        service.projectDir = { TestData.workspace.toPath() }
+        service.executables.projectDirProvider = { TestData.workspace.toPath() }
         service.loadFailed("bad config")
     }
 
@@ -381,7 +381,7 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testLoadFindsMoonOneTimeForTheTwoCommands() {
         val searches = AtomicInteger()
         val used = CopyOnWriteArrayList<MoonLocation>()
-        service.findExecutable = { _, _ ->
+        service.executables.search = { _, _ ->
             searches.incrementAndGet()
             MoonExecutableSearch(TEST_MOON, emptyList())
         }
@@ -401,7 +401,7 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testLoadWithoutMoonGivesNotFoundAndRunsNoCommand() {
         val examined = listOf(Path.of("/a/moon"))
         val calls = AtomicInteger()
-        service.findExecutable = { _, _ -> MoonExecutableSearch(null, examined) }
+        service.executables.search = { _, _ -> MoonExecutableSearch(null, examined) }
         service.queryProjects = {
             calls.incrementAndGet()
             CliResult.Success(recorded)
@@ -418,7 +418,7 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     fun testLoadFindsMoonWithThePathFromTheSettings() {
         project.service<MoonSettings>().executablePath = "bin/moon"
         val paths = CopyOnWriteArrayList<String>()
-        service.findExecutable = { path, _ ->
+        service.executables.search = { path, _ ->
             paths.add(path)
             MoonExecutableSearch(TEST_MOON, emptyList())
         }
@@ -499,14 +499,14 @@ class MoonTasksServiceTest : MoonTasksServiceTestCase() {
     }
 
     fun testErrorOfTheSearchGivesUnexpectedError() {
-        service.findExecutable = { _, _ -> throw IllegalStateException("search failed") }
+        service.executables.search = { _, _ -> throw IllegalStateException("search failed") }
         service.refresh()
         service.awaitState(TasksState.UnexpectedError)
     }
 
     fun testErrorOfTheSearchAfterALoadGivesStaleAndKeepsTheLocation() {
         service.loadRecorded()
-        service.findExecutable = { _, _ -> throw IllegalStateException("search failed") }
+        service.executables.search = { _, _ -> throw IllegalStateException("search failed") }
         service.refresh()
         service.awaitState(TasksState.Stale(loaded, TasksState.UnexpectedError))
         assertEquals(location, executables.lastSuccessfulLoad())

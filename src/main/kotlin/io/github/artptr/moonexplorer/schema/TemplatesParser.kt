@@ -1,9 +1,9 @@
 package io.github.artptr.moonexplorer.schema
 
+import com.intellij.openapi.util.io.toNioPathOrNull
 import io.github.artptr.moonexplorer.model.objectOrNull
 import io.github.artptr.moonexplorer.model.parseMoonJson
 import io.github.artptr.moonexplorer.model.string
-import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
 /** Reads the output of `moon templates --json`. */
@@ -17,13 +17,7 @@ object TemplatesParser {
     fun parse(json: String): List<Path> {
         val templates = parseMoonJson(json).objectOrNull() ?: return emptyList()
         return templates.entrySet().mapNotNull { (_, template) ->
-            template.objectOrNull()?.string("root")?.let(::toPath)
+            template.objectOrNull()?.string("root")?.toNioPathOrNull()?.takeIf { it.isAbsolute }
         }
-    }
-
-    private fun toPath(root: String): Path? = try {
-        Path.of(root).takeIf { it.isAbsolute }
-    } catch (_: InvalidPathException) {
-        null
     }
 }

@@ -3,24 +3,20 @@ package io.github.artptr.moonexplorer.ui
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataContext
-import com.intellij.openapi.components.service
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.SimpleListCellRenderer
 import io.github.artptr.moonexplorer.MoonExplorerBundle
-import io.github.artptr.moonexplorer.config.openConfigFile
+import io.github.artptr.moonexplorer.config.openConfigTarget
 import io.github.artptr.moonexplorer.model.MoonProject
 import io.github.artptr.moonexplorer.model.MoonTask
-import io.github.artptr.moonexplorer.model.MoonTasksService
 import io.github.artptr.moonexplorer.model.SourceFile
 import io.github.artptr.moonexplorer.model.TasksState
 import io.github.artptr.moonexplorer.model.projectSourceFile
 import io.github.artptr.moonexplorer.model.taskSourceFiles
 import io.github.artptr.moonexplorer.model.workspacePath
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import javax.swing.JList
 import javax.swing.ListCellRenderer
 
@@ -65,19 +61,15 @@ class JumpToSourceAction : DumbAwareAction() {
         val task = e.getData(SELECTED_TASK)
         val files = sourceFiles(state, task, e.getData(SELECTED_PROJECT))
         when {
-            files.size == 1 -> launch(project) { openConfigFile(project, files.single()) }
+            files.size == 1 -> lastJob = openConfigTarget(project, files.single())
 
             files.size > 1 && task != null -> {
                 val title = MoonExplorerBundle.message("tasks.jumpToSource.chooseFile", task.target)
                 showChooser(title, files, { state.workspacePath(it.path) }, e.dataContext) { file ->
-                    launch(project) { openConfigFile(project, file) }
+                    lastJob = openConfigTarget(project, file)
                 }
             }
         }
-    }
-
-    private fun launch(project: Project, block: suspend () -> Unit) {
-        lastJob = project.service<MoonTasksService>().scope.launch { block() }
     }
 
     /** Gives the files of [task], or the file of [project] if [task] is null. The function does not read the disk. */

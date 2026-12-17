@@ -1,6 +1,5 @@
 package io.github.artptr.moonexplorer.testData
 
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.artptr.moonexplorer.model.QueryProjectsParser
 import io.github.artptr.moonexplorer.model.TaskGraph
@@ -30,7 +29,7 @@ object TestData {
 
     /** Gives the file [path] of [workspace] in the VFS. [path] is a path from the workspace root, for example `apps/web/moon.yml`. */
     fun workspaceVirtualFile(path: String): VirtualFile =
-        LocalFileSystem.getInstance().refreshAndFindFileByNioFile(workspaceRoot.resolve(path)) ?: error("No file $path in the test workspace")
+        virtualFileAt(workspaceRoot.resolve(path))
 
     /**
      * A small workspace for the tests of the run icons in the editor. It has a project file `moon.yaml` with a quoted key,

@@ -52,7 +52,7 @@ class RunMarkersRefresherTest : MoonTasksServiceTestCase() {
         runBlocking { activity.execute(project) }
     }
 
-    fun testRefresherExaminesOnlyTheYamlConfigFiles() {
+    fun testRefresherExaminesAllConfigFilesOfTheState() {
         val root = TestData.workspaceRoot
         val state = TasksState.Loaded(
             WorkspaceTasks(emptyList()),
@@ -62,7 +62,9 @@ class RunMarkersRefresherTest : MoonTasksServiceTestCase() {
                 inherited = mapOf(".moon/tasks/all.yaml" to root.resolve(".moon/tasks/all.yaml"), ".moon/tasks/node.pkl" to root.resolve(".moon/tasks/node.pkl")),
             ),
         )
-        assertEquals(setOf(root.resolve("apps/web/moon.yml"), root.resolve(".moon/tasks/all.yaml")), runMarkerPaths(state))
+        // The refresher starts the analysis only of the open files that a converter can read. Thus the paths contain all formats.
+        val expected = setOf("apps/web/moon.yml", "apps/api/moon.json", ".moon/tasks/all.yaml", ".moon/tasks/node.pkl").map(root::resolve).toSet()
+        assertEquals(expected, runMarkerPaths(state))
         assertEquals(emptySet<Path>(), runMarkerPaths(null))
     }
 

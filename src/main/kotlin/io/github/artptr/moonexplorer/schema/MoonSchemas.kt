@@ -60,7 +60,7 @@ data class SchemaMapping(val root: String, val templateDirs: Set<String>, val so
     val schemasDir: String = vfsChild(dirs.moonCache, SCHEMAS_DIR)
 
     /** Gives the path of the local file of [schema], with `/` as the separator. */
-    fun localSchemaPath(schema: MoonSchema): String = "$schemasDir/${schema.fileName}"
+    fun localSchemaPath(schema: MoonSchema): String = vfsChild(schemasDir, schema.fileName)
 
     /**
      * Gives the schema of the moon configuration file [path], or null if [path] is not a moon configuration file of this workspace.

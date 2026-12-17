@@ -22,24 +22,28 @@ internal const val MOON_CODE_VISION_GROUP = "moon.inheritance"
  *
  * Each kind of hint has its own provider. Thus a provider can set the sequence of its hints on a line with [relativeOrderings].
  * A hint with an empty list has no click action. Thus the user cannot open an empty list.
+ * [nameKey] is the key of the name in [MoonExplorerBundle]. [hints] gives the hints of this provider.
  */
-abstract class MoonCodeVisionProvider : DaemonBoundCodeVisionProvider, DumbAware {
+abstract class MoonCodeVisionProvider(
+    override val id: String,
+    private val nameKey: String,
+    override val relativeOrderings: List<CodeVisionRelativeOrdering>,
+    private val hints: (ConfigInsights) -> List<ConfigHint>,
+) : DaemonBoundCodeVisionProvider,
+    DumbAware {
+
+    override val name: String get() = MoonExplorerBundle.message(nameKey)
 
     override val groupId: String get() = MOON_CODE_VISION_GROUP
 
     override val defaultAnchor: CodeVisionAnchorKind get() = CodeVisionAnchorKind.Default
-
-    override val relativeOrderings: List<CodeVisionRelativeOrdering> get() = emptyList()
-
-    /** Gives the hints of this provider. */
-    protected abstract fun hints(insights: ConfigInsights): List<ConfigHint>
 
     /**
      * The editor shows only one entry of a provider on a line. Thus the function joins the hints on one line into one entry.
      * Example: in a flow mapping, two tasks with dependents are on one line.
      */
     override fun computeForEditor(editor: Editor, file: PsiFile): List<Pair<TextRange, CodeVisionEntry>> {
-        val hints = configInsights(file)?.let(::hints).orEmpty()
+        val hints = configInsights(file)?.let(hints).orEmpty()
         return joinHintsOnOneLine(hints) { hintLine(editor, it) }
             .map { hint -> hint.element.textRange to codeVisionEntry(hint.text, hint.list, id) }
     }
@@ -86,42 +90,43 @@ internal fun codeVisionEntry(text: String, list: HintList?, providerId: String):
         ClickableTextCodeVisionEntry(text, providerId, { mouse, clicked -> showHintList(clicked, list.title, list.items(), mouse) })
     }
 
-/** The hint with the number of projects that inherit tasks from the file. */
-class MoonInheritedCodeVisionProvider : MoonCodeVisionProvider() {
-    override val id: String get() = ID
-    override val name: String get() = MoonExplorerBundle.message("codeVision.inherited.name")
-
-    /** In a flow mapping, the hint at the top of the file and a hint of a task can be on one line. This hint is the first. */
-    override val relativeOrderings: List<CodeVisionRelativeOrdering>
-        get() = listOf(CodeVisionRelativeOrdering.CodeVisionRelativeOrderingFirst)
-    override fun hints(insights: ConfigInsights): List<ConfigHint> = insights.inheritedHints()
-
+/**
+ * The hint with the number of projects that inherit tasks from the file.
+ * In a flow mapping, the hint at the top of the file and a hint of a task can be on one line. This hint is the first.
+ */
+class MoonInheritedCodeVisionProvider :
+    MoonCodeVisionProvider(
+        ID,
+        "codeVision.inherited.name",
+        listOf(CodeVisionRelativeOrdering.CodeVisionRelativeOrderingFirst),
+        ConfigInsights::inheritedHints,
+    ) {
     internal companion object {
         const val ID = "moon.inherited"
     }
 }
 
 /** The hint for a global task that merges with local tasks. */
-class MoonMergedCodeVisionProvider : MoonCodeVisionProvider() {
-    override val id: String get() = ID
-    override val name: String get() = MoonExplorerBundle.message("codeVision.merged.name")
-    override val relativeOrderings: List<CodeVisionRelativeOrdering>
-        get() = listOf(CodeVisionRelativeOrdering.CodeVisionRelativeOrderingAfter(MoonInheritedCodeVisionProvider.ID))
-    override fun hints(insights: ConfigInsights): List<ConfigHint> = insights.mergedHints()
-
+class MoonMergedCodeVisionProvider :
+    MoonCodeVisionProvider(
+        ID,
+        "codeVision.merged.name",
+        listOf(CodeVisionRelativeOrdering.CodeVisionRelativeOrderingAfter(MoonInheritedCodeVisionProvider.ID)),
+        ConfigInsights::mergedHints,
+    ) {
     internal companion object {
         const val ID = "moon.merged"
     }
 }
 
 /** The hint with the number of direct dependents of a global task. The hint is after the hint of [MoonMergedCodeVisionProvider]. */
-class MoonDependentsCodeVisionProvider : MoonCodeVisionProvider() {
-    override val id: String get() = ID
-    override val name: String get() = MoonExplorerBundle.message("codeVision.dependents.name")
-    override val relativeOrderings: List<CodeVisionRelativeOrdering>
-        get() = listOf(CodeVisionRelativeOrdering.CodeVisionRelativeOrderingAfter(MoonMergedCodeVisionProvider.ID))
-    override fun hints(insights: ConfigInsights): List<ConfigHint> = insights.dependentsHints()
-
+class MoonDependentsCodeVisionProvider :
+    MoonCodeVisionProvider(
+        ID,
+        "codeVision.dependents.name",
+        listOf(CodeVisionRelativeOrdering.CodeVisionRelativeOrderingAfter(MoonMergedCodeVisionProvider.ID)),
+        ConfigInsights::dependentsHints,
+    ) {
     internal companion object {
         const val ID = "moon.dependents"
     }

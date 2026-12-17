@@ -1,17 +1,17 @@
 package io.github.artptr.moonexplorer.schema
 
 import com.intellij.openapi.components.service
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
 import io.github.artptr.moonexplorer.cli.CliResult
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.TasksState
 import io.github.artptr.moonexplorer.model.awaitWithTimeout
+import io.github.artptr.moonexplorer.model.executables
 import io.github.artptr.moonexplorer.model.loadJson
 import io.github.artptr.moonexplorer.model.loadNoWorkspace
 import io.github.artptr.moonexplorer.model.vfsPath
 import io.github.artptr.moonexplorer.testData.TestData
+import io.github.artptr.moonexplorer.testData.tempWorkspace
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -30,10 +30,8 @@ class MoonSchemaServiceTest : MoonTasksServiceTestCase() {
 
     override fun setUp() {
         super.setUp()
-        // Use the real path. Thus the paths of the VFS and of the service are the same also if the temporary directory is a symbolic link.
-        root = FileUtil.createTempDirectory("moon-schemas", null, true).toPath().toRealPath()
-        VfsRootAccess.allowRootAccess(testRootDisposable, root.toString())
-        service.projectDir = { root }
+        root = tempWorkspace("moon-schemas", testRootDisposable)
+        service.executables.projectDirProvider = { root }
         schemas = project.service<MoonSchemaService>()
         schemas.templates = {
             templateCalls.incrementAndGet()
