@@ -1,5 +1,6 @@
 package io.github.artptr.moonexplorer.settings
 
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.components.service
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.ConfigurationException
@@ -7,15 +8,18 @@ import com.intellij.openapi.ui.DialogPanel
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.artptr.moonexplorer.MoonExplorerBundle
 import io.github.artptr.moonexplorer.cli.CliResult
+import io.github.artptr.moonexplorer.cli.MoonExecutableSearch
 import io.github.artptr.moonexplorer.model.MoonFailure
 import io.github.artptr.moonexplorer.model.MoonTasksServiceTestCase
 import io.github.artptr.moonexplorer.model.TasksState
 import io.github.artptr.moonexplorer.model.awaitState
 import io.github.artptr.moonexplorer.testData.fakeMoonExecutable
 import java.io.File
+import java.nio.file.Path
 
 /** Apply loads the tasks again. Thus the test uses [MoonTasksServiceTestCase], which also resets the settings in tearDown. */
 class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
@@ -40,11 +44,13 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
 
     private fun awaitFoundText(expected: String) {
         PlatformTestUtil.waitWithEventsDispatching(
-            { "Expected <$expected>, but the field shows <${configurable.foundField.text}>" },
-            { configurable.foundField.text == expected },
+            { "Expected <$expected>, but the page shows <${configurable.foundLabel.text}>" },
+            { configurable.foundLabel.text == expected },
             10,
         )
     }
+
+    private fun uses(path: Any) = MoonExplorerBundle.message("settings.found.uses", path.toString())
 
     fun testSettingsPageIsRegistered() {
         val registered = Configurable.PROJECT_CONFIGURABLE.getExtensions(project)
@@ -57,14 +63,23 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         settings.executablePath = moon.toString()
         configurable.createComponent()
         configurable.reset()
-        awaitFoundText(moon.toString())
+        awaitFoundText(uses(moon))
+        assertNull("The page shows no icon for the path that the plugin uses", configurable.foundLabel.icon)
+    }
+
+    fun testLongStatusTextDoesNotMakeThePageWider() {
+        configurable.createComponent()
+        configurable.foundLabel.text = MoonExplorerBundle.message("settings.found.otherExecutable", "/a".repeat(200))
+        // The layout uses the minimum width. A large minimum width makes the page wider than the settings dialog.
+        assertTrue("The minimum width is ${configurable.foundLabel.minimumSize.width}", configurable.foundLabel.minimumSize.width <= JBUI.scale(200))
+        assertTrue("The preferred width is ${configurable.foundLabel.preferredSize.width}", configurable.foundLabel.preferredSize.width <= JBUI.scale(560))
     }
 
     fun testPageShowsTheSearchTextBeforeTheResult() {
         configurable.createComponent()
         configurable.reset()
         // The search runs on a background thread. Thus reset returns before the result is available.
-        assertEquals(MoonExplorerBundle.message("settings.found.searching"), configurable.foundField.text)
+        assertEquals(MoonExplorerBundle.message("settings.found.searching"), configurable.foundLabel.text)
     }
 
     fun testPageIsModifiedWhenTheSavedPathChanges() {
@@ -82,7 +97,7 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         configurable.createComponent()
         configurable.reset()
         configurable.updateFoundPath(moon.toString(), delayMillis = 0)
-        awaitFoundText(moon.toString())
+        awaitFoundText(uses(moon))
         assertEquals("The saved path must not change before Apply", "", settings.executablePath)
     }
 
@@ -133,10 +148,10 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         configurable.createComponent()
         val slow = configurable.updateFoundPath(first.toString(), delayMillis = 1_000)
         configurable.updateFoundPath(second.toString(), delayMillis = 0)
-        awaitFoundText(second.toString())
+        awaitFoundText(uses(second))
         PlatformTestUtil.waitWithEventsDispatching("The first search must stop", { slow.isCompleted }, 10)
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
-        assertEquals(second.toString(), configurable.foundField.text)
+        assertEquals(uses(second), configurable.foundLabel.text)
     }
 
     fun testPageShowsAndSavesTheDebugOption() {
@@ -193,9 +208,83 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         service.awaitState(TasksState.MoonFailed(MoonFailure.Error("from timeout")))
     }
 
-    fun testCommentTellsThatTheTimeoutIsNotForTheTasksThatYouRun() {
-        val comment = MoonExplorerBundle.message("settings.timeout.comment", MoonSettings.DEFAULT_TIMEOUT_SECONDS.toString())
-        assertTrue(comment.contains(MoonSettings.DEFAULT_TIMEOUT_SECONDS.toString()))
-        assertTrue(comment.contains("does not apply to the tasks that you run"))
+    fun testPathThatIsNotAnExecutableShowsAWarningWithTheExecutableThatThePluginUses() {
+        val moon = Path.of("/work/node_modules/.bin/moon")
+        val notExecutable = Path.of("/work/README.md")
+        val check = MoonExecutableCheck(notExecutable, MoonExecutableSearch(moon, listOf(notExecutable)))
+        val status = MoonSettingsConfigurable.FoundStatus.of(notExecutable.toString(), check)
+        assertEquals(MoonExplorerBundle.message("settings.found.otherExecutable", moon.toString()), status.text)
+        assertEquals(MoonSettingsConfigurable.Level.WARNING, status.level)
+    }
+
+    fun testPageShowsTheWarningAfterTheSearch() {
+        val missing = File(FileUtil.getTempDirectory(), "missing-moon").path
+        configurable.createComponent()
+        configurable.reset()
+        configurable.updateFoundPath(missing, delayMillis = 0)
+        // The search continues after the missing file. The result depends on this computer: a warning with a moon executable, or an error.
+        PlatformTestUtil.waitWithEventsDispatching(
+            { "The page must show a warning or an error, but it shows <${configurable.foundLabel.text}>" },
+            { configurable.foundLabel.icon != null },
+            10,
+        )
+        val expected = setOf(MoonSettingsConfigurable.Level.WARNING.icon, MoonSettingsConfigurable.Level.ERROR.icon)
+        assertTrue(configurable.foundLabel.icon in expected)
+    }
+
+    fun testStatusForTheConfiguredPathAndForAnEmptyField() {
+        val moon = Path.of("/tools/moon")
+        val used = MoonSettingsConfigurable.FoundStatus.of("/tools/moon", MoonExecutableCheck(moon, MoonExecutableSearch(moon, listOf(moon))))
+        assertEquals(MoonSettingsConfigurable.FoundStatus(uses(moon), MoonSettingsConfigurable.Level.INFO), used)
+        val automatic = MoonSettingsConfigurable.FoundStatus.of(" ", MoonExecutableCheck(null, MoonExecutableSearch(moon, emptyList())))
+        assertEquals(MoonSettingsConfigurable.FoundStatus(uses(moon), MoonSettingsConfigurable.Level.INFO), automatic)
+    }
+
+    fun testStatusWhenThePluginCannotFindMoonIsAnError() {
+        val none = MoonExecutableSearch(null, emptyList())
+        val empty = MoonSettingsConfigurable.FoundStatus.of("", MoonExecutableCheck(null, none))
+        assertEquals(MoonSettingsConfigurable.FoundStatus(MoonExplorerBundle.message("settings.found.notFound"), MoonSettingsConfigurable.Level.ERROR), empty)
+        val configured = Path.of("/tools/moon")
+        val withPath = MoonSettingsConfigurable.FoundStatus.of("/tools/moon", MoonExecutableCheck(configured, none))
+        assertEquals(
+            MoonSettingsConfigurable.FoundStatus(MoonExplorerBundle.message("settings.found.pathNotFound"), MoonSettingsConfigurable.Level.ERROR),
+            withPath,
+        )
+        assertEquals(AllIcons.General.Error, MoonSettingsConfigurable.Level.ERROR.icon)
+    }
+
+    fun testRelativePathWithoutWorkspaceRootIsAWarningIfThePluginFindsMoon() {
+        // The light test project is not a moon workspace. Then the plugin cannot resolve a relative path, and the configured path is null.
+        val moon = Path.of("/tools/moon")
+        val status = MoonSettingsConfigurable.FoundStatus.of("bin/moon", MoonExecutableCheck(null, MoonExecutableSearch(moon, emptyList())))
+        assertEquals(MoonSettingsConfigurable.Level.WARNING, status.level)
+        // The plugin did not examine a file. Thus the text does not tell that the file is not an executable.
+        assertEquals(MoonExplorerBundle.message("settings.found.unusablePath", moon.toString()), status.text)
+    }
+
+    fun testPathThatThePluginCannotResolveIsAnErrorIfThePluginCannotFindMoon() {
+        val status = MoonSettingsConfigurable.FoundStatus.of("bad\u0000path", MoonExecutableCheck(null, MoonExecutableSearch(null, emptyList())))
+        assertEquals(MoonSettingsConfigurable.Level.ERROR, status.level)
+        assertEquals(MoonExplorerBundle.message("settings.found.unusablePathNotFound"), status.text)
+    }
+
+    fun testApplyRejectsAPathThatIsNotValid() {
+        configurable.createComponent()
+        configurable.reset()
+        pathField().text = "bad\u0000path"
+        assertTrue(configurable.isModified)
+        assertThrows(ConfigurationException::class.java) { configurable.apply() }
+        assertEquals("", settings.executablePath)
+    }
+
+    fun testDebugCommentTellsAboutThePluginsOnlyIfOneIsNotLoaded() {
+        assertEquals(MoonExplorerBundle.message("settings.debugWithoutCache.comment"), MoonSettingsConfigurable.debugComment { true })
+        assertEquals(MoonExplorerBundle.message("settings.debugWithoutCache.commentNoDebug"), MoonSettingsConfigurable.debugComment { it != "JavaScriptDebugger" })
+    }
+
+    fun testTimeoutHelpTellsThatTheTimeoutIsNotForTheTasksThatYouRun() {
+        val help = MoonExplorerBundle.message("settings.timeout.help", MoonSettings.DEFAULT_TIMEOUT_SECONDS.toString())
+        assertTrue(help.contains(MoonSettings.DEFAULT_TIMEOUT_SECONDS.toString()))
+        assertTrue(help.contains("does not apply to the tasks that you run"))
     }
 }

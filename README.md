@@ -80,9 +80,9 @@ The **Moon** tool window shows the projects that have tasks, with their runnable
 - **From the toolbar:** click **Execute Moon Task** in the **Moon** tool window to open **Run Anything** with `moon ` already typed, then pick a target.
 - **From the editor:** task keys in `moon.yml` have run icons in the gutter. In `.moon/tasks/`, the icon runs the global task in every project that inherits it, only the affected ones, or one project you pick. Renames, includes, and excludes in `workspace.inheritedTasks` are respected.
 - **Full run configurations.** Each run is a standard IDE run configuration of type **moon**. Right-click a task and choose **Edit '\<target\>' Settings...** to save it, share it, and adjust it:
-  - several targets in one configuration
-  - **Run only the affected tasks** (`--affected`)
-  - **Run again without the cache** (`--force`)
+  - several targets in one configuration, with completion of the loaded targets and a warning for unknown ones
+  - **Run only affected tasks (--affected)**
+  - **Run again without the cache (--force)**
   - arguments passed through to the task command, such as `moon run web:test -- src/app.test.ts`
   - environment variables
 - **Debug Node.js tasks.** Choose **Debug** for a moon run configuration in the run toolbar or the gutter of `moon.yml`, or right-click a task in the tree and choose **Debug '\<target\>'**. The IDE attaches the JavaScript debugger to every Node.js process that moon starts, each on its own free port, so a breakpoint in a dev server just works. No `--inspect`, no **Attach to Process**. Notes:
@@ -148,9 +148,9 @@ Open **Settings | Tools | Moon Explorer**, or click the gear in the **Moon** too
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| Path to moon executable | empty (automatic search) | A path to use before the automatic search. A relative path starts at the workspace root. The page also shows which executable the plugin uses now. |
-| Time limit to load the tasks | 60 seconds | The limit for each moon command the plugin runs to load the tasks. It doesn't apply to tasks that you run. Raise it if moon downloads a toolchain on the first run. |
-| Debug: run the tasks again without the cache (`--force`) | on | Debug adds `--force` to `moon run`, so moon doesn't replay a task from the cache and the debugger can stop in it. Turn it off if rebuilding the dependencies on every debug session is too slow. |
+| Path to moon | empty (automatic search) | A path to use before the automatic search. A relative path starts at the workspace root. The page also shows which executable the plugin uses now, and warns if it isn't the one in the field. |
+| Time limit to load tasks | 60 seconds | The limit for each moon command the plugin runs to load the tasks. It doesn't apply to tasks that you run. Raise it if moon downloads a toolchain on the first run. |
+| Debug always runs without the cache (--force) | on | Debug adds `--force` to `moon run`, so moon doesn't replay a task from the cache and the debugger can stop in it. Turn it off if rebuilding the dependencies on every debug session is too slow. |
 
 The editor features have the usual IDE switches:
 
