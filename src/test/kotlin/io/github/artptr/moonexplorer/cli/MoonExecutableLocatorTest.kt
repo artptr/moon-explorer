@@ -290,4 +290,25 @@ class MoonExecutableLocatorTest {
         val cmd = fakeMoonExecutable(protoHome.resolve("shims"), "moon.cmd")
         assertEquals(cmd, MoonExecutableLocator.find(null, workspace, env("Proto_Home" to protoHome.toString(), windows = true)).executable)
     }
+
+    @Test
+    fun resolveSettingsPathStartsARelativePathAtTheWorkspaceRoot() {
+        assertEquals(workspace.resolve("bin/moon"), MoonExecutableLocator.resolveSettingsPath(" bin/moon ", workspace, home))
+    }
+
+    @Test
+    fun resolveSettingsPathReplacesTheTildeWithTheHomeDirectory() {
+        assertEquals(home.resolve("bin/moon"), MoonExecutableLocator.resolveSettingsPath("~/bin/moon", workspace, home))
+    }
+
+    @Test
+    fun resolveSettingsPathGivesNullForARelativePathWithoutWorkspaceRoot() {
+        assertNull(MoonExecutableLocator.resolveSettingsPath("bin/moon", null, home))
+    }
+
+    @Test
+    fun resolveSettingsPathGivesNullForAnEmptyOrInvalidPath() {
+        assertNull(MoonExecutableLocator.resolveSettingsPath("  ", workspace, home))
+        assertNull(MoonExecutableLocator.resolveSettingsPath("bad\u0000path", workspace, home))
+    }
 }

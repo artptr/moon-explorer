@@ -54,6 +54,22 @@ class MoonRunConfigurationCheckTest : MoonTasksServiceTestCase() {
         assertEmpty(unknownTargets(listOf("web:", ":", "#tag:build", "^:lint", "~:lint", ":lint"), tasks))
     }
 
+    fun testScopedProjectAliasIsNotChecked() {
+        service.loadRecorded()
+        // moon makes the alias from the name in package.json. The loaded tasks contain only the project IDs.
+        configuration("@scope/web:build").checkConfiguration()
+    }
+
+    fun testCompletionShowsTheDescriptionAndSortsTheTargets() {
+        service.loadRecorded()
+        val provider = MoonTargetCompletionProvider(project)
+        val items = provider.getItems("", false, null).toList()
+        assertEquals(items.sortedWith(provider), items)
+        val build = items.single { it.target == "web:build" }
+        assertEquals("Make the production bundle.", provider.getTypeText(build))
+        assertEquals("web:build", provider.getLookupString(build))
+    }
+
     fun testCompletionGivesTheLoadedTargets() {
         service.loadRecorded()
         val provider = MoonTargetCompletionProvider(project)

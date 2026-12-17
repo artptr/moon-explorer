@@ -258,6 +258,28 @@ class MoonSettingsConfigurableTest : MoonTasksServiceTestCase() {
         val moon = Path.of("/tools/moon")
         val status = MoonSettingsConfigurable.FoundStatus.of("bin/moon", MoonExecutableCheck(null, MoonExecutableSearch(moon, emptyList())))
         assertEquals(MoonSettingsConfigurable.Level.WARNING, status.level)
+        // The plugin did not examine a file. Thus the text does not tell that the file is not an executable.
+        assertEquals(MoonExplorerBundle.message("settings.found.unusablePath", moon.toString()), status.text)
+    }
+
+    fun testPathThatThePluginCannotResolveIsAnErrorIfThePluginCannotFindMoon() {
+        val status = MoonSettingsConfigurable.FoundStatus.of("bad\u0000path", MoonExecutableCheck(null, MoonExecutableSearch(null, emptyList())))
+        assertEquals(MoonSettingsConfigurable.Level.ERROR, status.level)
+        assertEquals(MoonExplorerBundle.message("settings.found.unusablePathNotFound"), status.text)
+    }
+
+    fun testApplyRejectsAPathThatIsNotValid() {
+        configurable.createComponent()
+        configurable.reset()
+        pathField().text = "bad\u0000path"
+        assertTrue(configurable.isModified)
+        assertThrows(ConfigurationException::class.java) { configurable.apply() }
+        assertEquals("", settings.executablePath)
+    }
+
+    fun testDebugCommentTellsAboutThePluginsOnlyIfOneIsNotLoaded() {
+        assertEquals(MoonExplorerBundle.message("settings.debugWithoutCache.comment"), MoonSettingsConfigurable.debugComment { true })
+        assertEquals(MoonExplorerBundle.message("settings.debugWithoutCache.commentNoDebug"), MoonSettingsConfigurable.debugComment { it != "JavaScriptDebugger" })
     }
 
     fun testTimeoutHelpTellsThatTheTimeoutIsNotForTheTasksThatYouRun() {

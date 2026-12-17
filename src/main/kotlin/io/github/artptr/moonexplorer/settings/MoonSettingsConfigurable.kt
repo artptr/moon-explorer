@@ -13,6 +13,7 @@ import com.intellij.openapi.options.ConfigurationException
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogPanel
+import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
@@ -64,6 +65,9 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
         override fun getMinimumSize(): Dimension = super.getMinimumSize().also { it.width = minOf(it.width, JBUI.scale(MIN_FOUND_WIDTH)) }
     }.setCopyable(true)
 
+    /** The field with the path to moon. */
+    private lateinit var pathField: TextFieldWithBrowseButton
+
     /** The time limit to load the tasks, in seconds. */
     internal lateinit var timeoutField: JBTextField
         private set
@@ -86,16 +90,9 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
                     .align(AlignX.FILL)
                     .resizableColumn()
                     .comment(MoonExplorerBundle.message("settings.executablePath.comment"))
-                    .validationOnInput { field ->
-                        // Do only a check of the text here. This function runs on the EDT, thus it must not read files.
-                        val text = field.text.trim()
-                        if (text.isNotEmpty() && MoonExecutableLocator.toPath(text, Path.of(SystemProperties.getUserHome())) == null) {
-                            error(MoonExplorerBundle.message("settings.executablePath.invalid"))
-                        } else {
-                            null
-                        }
-                    }
+                    .validationOnInput { field -> pathError(field.text)?.let { error(it) } }
                     .applyToComponent {
+                        pathField = this
                         // Find moon again when the user changes the path. Thus the page shows the result before Apply.
                         textField.document.addDocumentListener(object : DocumentAdapter() {
                             override fun textChanged(e: DocumentEvent) {
@@ -139,10 +136,16 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
      * Gives the comment of the debug option. The Debug action needs the JavaScript plugin and the JavaScript debugger plugin.
      * Refer to docs/adr/0009-javascript-plugin-optional-dependency.md. If one of them is not loaded, the comment tells about the plugins.
      */
-    private fun debugComment(): String = if (DEBUG_PLUGIN_IDS.all { PluginManagerCore.isLoaded(PluginId.getId(it)) }) {
-        MoonExplorerBundle.message("settings.debugWithoutCache.comment")
-    } else {
-        MoonExplorerBundle.message("settings.debugWithoutCache.commentNoDebug")
+    private fun debugComment(): String = debugComment { id -> PluginManagerCore.isLoaded(PluginId.getId(id)) }
+
+    /**
+     * Gives the error text for the path [text], or null if the text is empty or a valid path.
+     * The function does only a check of the text. It does not read files. Thus it can run on the EDT.
+     */
+    private fun pathError(text: String): String? {
+        val trimmed = text.trim()
+        val valid = trimmed.isEmpty() || MoonExecutableLocator.toPath(trimmed, Path.of(SystemProperties.getUserHome())) != null
+        return if (valid) null else MoonExplorerBundle.message("settings.executablePath.invalid")
     }
 
     /** Gives the error text for the time limit [text], or null if the value is correct. */
@@ -162,7 +165,8 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
 
     override fun apply() {
         // The platform does not run the validations of the panel before it calls `apply`.
-        // Thus this function does a check of the time limit.
+        // Thus this function does a check of the path and of the time limit.
+        pathError(pathField.text)?.let { throw ConfigurationException(it) }
         timeoutError(timeoutField.text)?.let { throw ConfigurationException(it) }
         val changed = isModified
         super.apply()
@@ -236,10 +240,18 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
                 return when {
                     executable == null && fieldIsEmpty -> FoundStatus(MoonExplorerBundle.message("settings.found.notFound"), Level.ERROR)
 
+                    // The plugin cannot resolve the text: it is not a valid path, or it is relative and the project has no workspace root.
+                    // Then the plugin did not examine a file. Thus the text does not tell that the file is not an executable.
+                    check.configured == null && executable == null ->
+                        FoundStatus(MoonExplorerBundle.message("settings.found.unusablePathNotFound"), Level.ERROR)
+
                     executable == null -> FoundStatus(MoonExplorerBundle.message("settings.found.pathNotFound"), Level.ERROR)
 
                     fieldIsEmpty || executable == check.configured ->
                         FoundStatus(MoonExplorerBundle.message("settings.found.uses", executable.toString()), Level.INFO)
+
+                    check.configured == null ->
+                        FoundStatus(MoonExplorerBundle.message("settings.found.unusablePath", executable.toString()), Level.WARNING)
 
                     else -> FoundStatus(MoonExplorerBundle.message("settings.found.otherExecutable", executable.toString()), Level.WARNING)
                 }
@@ -256,6 +268,13 @@ class MoonSettingsConfigurable(private val project: Project) : BoundSearchableCo
         }
 
         private const val SEARCH_DELAY_MILLIS = 300L
+
+        /** Gives the comment of the debug option. [isLoaded] gives true if the IDE loaded the plugin with the ID. Tests give [isLoaded]. */
+        internal fun debugComment(isLoaded: (String) -> Boolean): String = if (DEBUG_PLUGIN_IDS.all(isLoaded)) {
+            MoonExplorerBundle.message("settings.debugWithoutCache.comment")
+        } else {
+            MoonExplorerBundle.message("settings.debugWithoutCache.commentNoDebug")
+        }
 
         /** The IDs of the plugins that the Debug action needs: the JavaScript plugin and the JavaScript debugger plugin. */
         private val DEBUG_PLUGIN_IDS = listOf("JavaScript", "JavaScriptDebugger")

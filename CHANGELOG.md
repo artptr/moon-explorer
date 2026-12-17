@@ -11,7 +11,7 @@
 - The **Debug** action needs the JavaScript plugin and the JavaScript debugger plugin. WebStorm and IntelliJ IDEA contain them. Without the JavaScript plugin, the IDE does not show **Debug** for moon tasks, and all other functions operate.
 - The debugger also attaches to `node_modules/.bin/moon` and to the Node.js processes of the task dependencies. Thus the **Debug** tool window can show more than one process.
 - The field **Targets** of a moon run configuration completes the targets of the loaded tasks. The completion replaces only the target at the cursor.
-- A moon run configuration shows a warning if the loaded tasks do not contain a target. The warning does not stop the run. The check ignores the target scopes of moon, for example `:build`, `^:build`, `~:build`, and `#tag:build`.
+- A moon run configuration shows a warning if the loaded tasks do not contain a target. The warning does not stop the run. The check ignores the target scopes of moon, for example `:build`, `^:build`, `~:build`, and `#tag:build`. It also ignores a target with a scoped project alias, for example `@scope/web:build`. The check cannot find other project aliases. If a target uses such an alias, ignore the warning.
 - The settings page shows a warning if the path to moon is not an executable file. The warning shows the executable that the plugin uses. If the plugin cannot find moon, the page shows an error.
 
 ### Changed

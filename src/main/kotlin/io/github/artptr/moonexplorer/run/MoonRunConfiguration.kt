@@ -195,19 +195,21 @@ internal fun copyParentNodeOptions(environment: MutableMap<String, String>, pare
  * Gives the targets in [targets] that [tasks] does not contain, in the sequence of [targets], without duplicates.
  * The function examines only plain targets with the format `<project>:<task>`. It ignores the target scopes of moon,
  * for example `:build` (all projects), `^:build` (dependencies), `~:build` (this project), and `#tag:build` (projects with a tag).
- * It also ignores a target without `:`.
+ * It also ignores a target without `:`, and a target with a scoped project alias, for example `@scope/web:build`.
+ * moon makes an alias from the name in `package.json`. `moon query projects` gives only the project IDs. A project ID cannot start with `@`.
+ * The function cannot find an alias without a scope. Thus a target with such an alias gives a warning.
  */
 internal fun unknownTargets(targets: List<String>, tasks: WorkspaceTasks): List<String> =
     targets.filter { isPlainTarget(it) && it !in tasks.tasksByTarget }.distinct()
 
-/** Gives true if [target] has the format `<project>:<task>`, and the project ID does not start with a scope character of moon. */
+/** Gives true if [target] has the format `<project>:<task>`, and the project does not start with a scope character of moon or with `@`. */
 private fun isPlainTarget(target: String): Boolean {
     val separator = target.lastIndexOf(':')
     return separator > 0 && separator < target.length - 1 && target.first() !in TARGET_SCOPE_CHARS
 }
 
-/** The first characters of the target scopes of moon: `^` (dependencies), `~` (this project), and `#` (tag). */
-private const val TARGET_SCOPE_CHARS = "^~#"
+/** The first characters of the target scopes of moon: `^` (dependencies), `~` (this project), and `#` (tag). Also `@`, the start of a scoped project alias. */
+private const val TARGET_SCOPE_CHARS = "^~#@"
 
 /**
  * Gives true if this configuration runs [targets] in the same sequence with the same [affected] value.

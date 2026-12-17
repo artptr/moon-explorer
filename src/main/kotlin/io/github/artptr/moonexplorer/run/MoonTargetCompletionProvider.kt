@@ -29,9 +29,9 @@ class MoonTargetCompletionProvider(private val tasks: () -> WorkspaceTasks?) :
         return tasks()?.allTasks.orEmpty().sortedWith(this)
     }
 
-    override fun getLookupString(item: MoonTask): String = item.target
+    public override fun getLookupString(item: MoonTask): String = item.target
 
-    override fun getTypeText(item: MoonTask): String? = item.description
+    public override fun getTypeText(item: MoonTask): String? = item.description
 
     override fun getIcon(item: MoonTask): Icon = MoonIcons.Moon
 
