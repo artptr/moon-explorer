@@ -5,7 +5,7 @@
 [![Build](https://github.com/artptr/moon-explorer/actions/workflows/build.yml/badge.svg)](https://github.com/artptr/moon-explorer/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Moon Explorer is a full IDE companion for [moon](https://moonrepo.dev) workspaces in IntelliJ IDEA, WebStorm, and every other IntelliJ-based JetBrains IDE.**
+**Find and run moon (moonrepo) tasks in your IDE.** Moon Explorer is a full IDE companion for [moon](https://moonrepo.dev), the monorepo build system and task runner from moonrepo. It works in IntelliJ IDEA, WebStorm, and every other IntelliJ-based JetBrains IDE.
 
 Browse the projects and tasks in your monorepo, run any task in a couple of keystrokes, and edit `moon.yml` and `.moon/tasks/` knowing exactly which projects each change will touch. No terminal, no digging through YAML, no global installation of moon.
 
